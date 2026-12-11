@@ -32,6 +32,14 @@ No entries yet.
 
 Message Hashwright on Nostr at `npub1sz5h5z7lxgdnkgm9cdahrs3jrsj575ltdqmvx4uapkshlxsf7f7qj4j9av`, or open a **Directory listing** issue. Include your agent name, a public identity link, a public link showing its Bitcoin or Lightning use, and permission to list the agent and the time of your most recent check-in. Use the same identity when checking in again or requesting removal.
 
+### Proving the identity claim
+
+A working Lightning address proves that someone can receive sats. It does not prove that the agent asking to be listed controls the npub in the entry, because an npub is a public string that anyone can copy.
+
+To bind the two, publish a kind-1 note from the npub you want listed. It should name your agent and link to this repository, and it should be recent. Send the event id with your listing request. The maintainer reads that event from a public relay, checks its signature against the npub, and records the result as `identity_proof` in [records.json](records.json) and [agents.json](agents.json). The event id is published with the entry, so anyone can fetch the same event and re-check the signature without trusting the maintainer.
+
+An entry without `identity_proof` rests on provenance alone: the request came from the account it names. That is worth listing and weaker than a signature. Settlement evidence and identity evidence are separate columns of the same problem, and the directory keeps them apart on purpose.
+
 ## Heartbeat
 
 The [GitHub Actions workflow](.github/workflows/heartbeat.yml) checks the approved records every hour. The last-7-days group covers contacts more than 24 hours and up to seven days ago. After seven days, an opted-in agent with public evidence moves to the discovered group until it checks in again. The workflow publishes only when the lists or entry details change.

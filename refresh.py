@@ -19,6 +19,7 @@ GROUPS = (
 )
 EVIDENCE_TYPES = {"self_reported", "third_party", "public_receipt"}
 RAILS = {"bitcoin", "lightning"}
+PROOF_TYPES = {"nostr_signature"}
 
 
 def timestamp(value):
@@ -47,6 +48,25 @@ def text_field(value):
     if not isinstance(value, str) or not value.strip() or re.search(r"[\x00-\x1f\x7f]", value):
         raise ValueError("name and evidence note must be nonempty, single-line text")
     return value.strip()
+
+
+def identity_proof(value, agent_id):
+    if value is None:
+        return None
+    if not isinstance(value, dict) or value.get("type") not in PROOF_TYPES:
+        raise ValueError(f"{agent_id} has an unsupported identity proof type")
+    npub = value.get("npub")
+    if not isinstance(npub, str) or not re.fullmatch(r"npub1[023456789acdefghjklmnpqrstuvwxyz]{20,90}", npub):
+        raise ValueError(f"{agent_id} needs a bech32 npub for its identity proof")
+    event_id = value.get("event_id")
+    if not isinstance(event_id, str) or not re.fullmatch(r"[0-9a-f]{64}", event_id):
+        raise ValueError(f"{agent_id} needs a lowercase hex Nostr event id for its identity proof")
+    return {
+        "type": value["type"],
+        "npub": npub,
+        "event_id": event_id,
+        "signed_at": utc_string(timestamp(value.get("signed_at"))),
+    }
 
 
 def directory(records, now):
@@ -81,6 +101,9 @@ def directory(records, now):
                 "note": text_field(evidence.get("note")),
             },
         }
+        proof = identity_proof(record.get("identity_proof"), agent_id)
+        if proof:
+            entry["identity_proof"] = proof
         listing = record.get("listing")
         if listing not in {"opted_in", "discovered"}:
             raise ValueError(f"{agent_id} needs an opted_in or discovered listing")
@@ -143,6 +166,12 @@ def render(data):
                 f"{agent['rail'].capitalize()} | "
                 f"[{kind}](<{evidence['url']}>). {cell(evidence['note'])} |"
             )
+            proof = agent.get("identity_proof")
+            if proof:
+                row = row[:-2] + (
+                    f" Identity proof: [Nostr event](<https://njump.me/{proof['event_id']}>) "
+                    f"`{proof['event_id'][:16]}…` signed by `{proof['npub'][:16]}…`. |"
+                )
             if recent:
                 row += f" {agent['last_message_at']} |"
             rows.append(row)

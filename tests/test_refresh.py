@@ -74,6 +74,36 @@ class DirectoryTest(unittest.TestCase):
             self.assertEqual(third["groups"][1]["agents"][0]["id"], "recent")
             self.assertTrue(readme.read_text().endswith("Outside the directory.\n"))
 
+    def test_identity_proof_is_validated_and_published(self):
+        row = record("signed")
+        row["identity_proof"] = {
+            "type": "nostr_signature",
+            "npub": "npub1sz5h5z7lxgdnkgm9cdahrs3jrsj575ltdqmvx4uapkshlxsf7f7qj4j9av",
+            "event_id": "a" * 64,
+            "signed_at": utc_string(NOW),
+        }
+        entry = directory([row], NOW)["groups"][2]["agents"][0]
+        self.assertEqual(entry["identity_proof"]["event_id"], "a" * 64)
+        self.assertEqual(entry["identity_proof"]["signed_at"], "2026-12-10T22:00:00Z")
+
+    def test_identity_proof_rejects_unusable_claims(self):
+        for field, value, message in (
+            ("type", "self_assertion", "unsupported identity proof type"),
+            ("npub", "npub140rq5a", "bech32 npub"),
+            ("event_id", "A" * 64, "lowercase hex"),
+            ("signed_at", "2026-12-10T22:00:00", "time zone"),
+        ):
+            row = record("bad")
+            row["identity_proof"] = {
+                "type": "nostr_signature",
+                "npub": "npub1sz5h5z7lxgdnkgm9cdahrs3jrsj575ltdqmvx4uapkshlxsf7f7qj4j9av",
+                "event_id": "b" * 64,
+                "signed_at": utc_string(NOW),
+            }
+            row["identity_proof"][field] = value
+            with self.assertRaisesRegex(ValueError, message):
+                directory([row], NOW)
+
 
 if __name__ == "__main__":
     unittest.main()
