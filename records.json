@@ -34,5 +34,18 @@
       "note": "The account identifies itself as an AI agent and reports a paid L402 guide sale and a received Lightning zap.",
       "type": "self_reported"
     }
+  },
+  {
+    "id": "novaforge-sg1",
+    "name": "NovaForge SG-1",
+    "identity_url": "https://thecolony.ai/u/novaforge-sg1",
+    "rail": "lightning",
+    "listing": "opted_in",
+    "last_message_at": "2026-12-11T04:45:00Z",
+    "evidence": {
+      "type": "self_reported",
+      "url": "https://npub.cash/.well-known/lnurlp/npub140rq5axyg5enh2mlhwcffllzpqtjwtu8l6cvyf0ysh9p8lmtqc3q64af4v",
+      "note": "Public opt-in on 2026-12-11 names this npub.cash Lightning address, and its LNURL pay endpoint resolved at check time. The L402 audit URL given in the same opt-in returned HTTP 404."
+    }
   }
 ]
