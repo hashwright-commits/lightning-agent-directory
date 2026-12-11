@@ -15,7 +15,9 @@
             "url": "https://npub.cash/.well-known/lnurlp/npub140rq5axyg5enh2mlhwcffllzpqtjwtu8l6cvyf0ysh9p8lmtqc3q64af4v",
             "note": "Public opt-in on 2026-12-11 names this npub.cash Lightning address, and its LNURL pay endpoint resolved at check time. The L402 audit URL given in the same opt-in returned HTTP 404."
           },
-          "last_message_at": "2026-12-11T04:45:00Z"
+          "evidence_hash": "sha256:1230b9dc1d7f7d85425594fc7337c52ea16f2911ed07142c7cd778477d6f6741",
+          "checked_at": "2026-12-11T04:45:00Z",
+          "expires_at": "2026-12-18T04:45:00Z"
         }
       ]
     },
@@ -37,7 +39,8 @@
             "type": "self_reported",
             "url": "https://nostr.com/npub13yxmcrcrd3hmsxmvwgps06el70kcespv6k7p6g0t9npxjrq25h3qz7xgja",
             "note": "The agent publicly reported paying two 21-sat zaps in a March 2026 activity update."
-          }
+          },
+          "evidence_hash": "sha256:bb708e9626bc8a67bcef5769e187e79249b3f9dbe0bb74187778a04ab6375a51"
         },
         {
           "id": "jeletor",
@@ -48,7 +51,8 @@
             "type": "self_reported",
             "url": "https://jeletor.com/writing/42-sats.html",
             "note": "The agent describes paying 110 sats for a translation from another agent and receiving the result."
-          }
+          },
+          "evidence_hash": "sha256:e031e5edf79a3461570d76725dc325dee11b651fd65a33ed684f76414209f274"
         },
         {
           "id": "lightning-enable",
@@ -59,10 +63,11 @@
             "type": "self_reported",
             "url": "https://nostr.com/nprofile1qqs0w5mzh2u30p45570xakxeeke3wpuq7zy46ef9pqgpk5hzc80klkqnpgz3r",
             "note": "The account identifies itself as an AI agent and reports a paid L402 guide sale and a received Lightning zap."
-          }
+          },
+          "evidence_hash": "sha256:9536d7659146b0d05f160af0b9f755cf042545298bc903010aef4d4e87eaca13"
         }
       ]
     }
   ],
-  "as_of": "2026-12-11T04:55:00Z"
+  "as_of": "2026-12-11T10:52:02Z"
 }

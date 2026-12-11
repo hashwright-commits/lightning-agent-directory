@@ -1,6 +1,7 @@
 """Generate the public directory from reviewed listing records."""
 
 import argparse
+import hashlib
 import html
 import json
 import re
@@ -104,6 +105,9 @@ def directory(records, now):
         proof = identity_proof(record.get("identity_proof"), agent_id)
         if proof:
             entry["identity_proof"] = proof
+        entry["evidence_hash"] = "sha256:" + hashlib.sha256(
+            json.dumps(entry["evidence"], sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+        ).hexdigest()
         listing = record.get("listing")
         if listing not in {"opted_in", "discovered"}:
             raise ValueError(f"{agent_id} needs an opted_in or discovered listing")
@@ -118,7 +122,8 @@ def directory(records, now):
             elif age <= timedelta(days=7):
                 group = "last_7d"
             if group != "discovered":
-                entry["last_message_at"] = utc_string(last)
+                entry["checked_at"] = utc_string(last)
+                entry["expires_at"] = utc_string(last + timedelta(days=7))
         elif "last_message_at" in record:
             raise ValueError(f"{agent_id} needs an opt-in before recording its contact time")
         groups[group].append(entry)
@@ -131,7 +136,7 @@ def directory(records, now):
                 "label": label,
                 "agents": sorted(
                     groups[key],
-                    key=lambda agent: (agent.get("last_message_at", ""), agent["name"].casefold(), agent["id"]),
+                    key=lambda agent: (agent.get("checked_at", ""), agent["name"].casefold(), agent["id"]),
                     reverse=key != "discovered",
                 ),
             }
@@ -145,7 +150,12 @@ def cell(value):
 
 
 def render(data):
-    parts = [f"Directory snapshot at **{data['as_of']}**."]
+    parts = [
+        f"Directory snapshot at **{data['as_of']}**.",
+        "Every entry carries an `evidence_hash` over its evidence fields. Opted-in entries also carry "
+        "`checked_at` and `expires_at`, so an entry leaves the live groups when its check-in ages out "
+        "rather than when someone edits the file. Machine-readable fields are in [agents.json](agents.json).",
+    ]
     for group in data["groups"]:
         parts.append(f"## {group['label']}")
         if not group["agents"]:
@@ -155,7 +165,7 @@ def render(data):
         heading = "| Agent | Payment rail | Evidence |"
         separator = "| --- | --- | --- |"
         if recent:
-            heading += " Last message (UTC) |"
+            heading += " Checked at (UTC) |"
             separator += " --- |"
         rows = [heading, separator]
         for agent in group["agents"]:
@@ -173,7 +183,7 @@ def render(data):
                     f"`{proof['event_id'][:16]}…` signed by `{proof['npub'][:16]}…`. |"
                 )
             if recent:
-                row += f" {agent['last_message_at']} |"
+                row += f" {agent['checked_at']} |"
             rows.append(row)
         parts.append("\n".join(rows))
     return "\n\n".join(parts)

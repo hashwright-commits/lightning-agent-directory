@@ -74,6 +74,20 @@ class DirectoryTest(unittest.TestCase):
             self.assertEqual(third["groups"][1]["agents"][0]["id"], "recent")
             self.assertTrue(readme.read_text().endswith("Outside the directory.\n"))
 
+    def test_entries_carry_lifecycle_and_evidence_hash(self):
+        row = record("recent", timedelta(hours=1))
+        entry = directory([row], NOW)["groups"][0]["agents"][0]
+        self.assertEqual(entry["checked_at"], "2026-12-10T21:00:00Z")
+        self.assertEqual(entry["expires_at"], "2026-12-17T21:00:00Z")
+        self.assertRegex(entry["evidence_hash"], r"^sha256:[0-9a-f]{64}$")
+        changed = json.loads(json.dumps(row))
+        changed["evidence"]["note"] = "Different use."
+        other = directory([changed], NOW)["groups"][0]["agents"][0]
+        self.assertNotEqual(entry["evidence_hash"], other["evidence_hash"])
+        discovered = directory([record("public")], NOW)["groups"][2]["agents"][0]
+        self.assertNotIn("checked_at", discovered)
+        self.assertNotIn("expires_at", discovered)
+
     def test_identity_proof_is_validated_and_published(self):
         row = record("signed")
         row["identity_proof"] = {
