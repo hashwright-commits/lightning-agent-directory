@@ -1,0 +1,195 @@
+"""Generate the public directory from reviewed listing records."""
+
+import argparse
+import html
+import json
+import re
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from urllib.parse import urlsplit
+
+
+ROOT = Path(__file__).resolve().parent
+START = "<!-- directory:begin -->"
+END = "<!-- directory:end -->"
+GROUPS = (
+    ("last_24h", "Opted in and heard from in the last 24 hours"),
+    ("last_7d", "Opted in and heard from 24 hours to seven days ago"),
+    ("discovered", "Discovered through public Bitcoin-use evidence"),
+)
+EVIDENCE_TYPES = {"self_reported", "third_party", "public_receipt"}
+RAILS = {"bitcoin", "lightning"}
+
+
+def timestamp(value):
+    if not isinstance(value, str):
+        raise ValueError("timestamps must be ISO 8601 strings")
+    result = datetime.fromisoformat(value)
+    if result.tzinfo is None:
+        raise ValueError("timestamps need a time zone")
+    return result.astimezone(UTC)
+
+
+def utc_string(value):
+    return value.isoformat(timespec="seconds").replace("+00:00", "Z")
+
+
+def public_url(value):
+    if not isinstance(value, str) or re.search(r'[\s<>\x00-\x1f\x7f]', value):
+        raise ValueError("public links must be valid HTTPS URLs")
+    parts = urlsplit(value)
+    if parts.scheme != "https" or not parts.hostname or parts.username or parts.password:
+        raise ValueError("public links must be HTTPS without credentials")
+    return value
+
+
+def text_field(value):
+    if not isinstance(value, str) or not value.strip() or re.search(r"[\x00-\x1f\x7f]", value):
+        raise ValueError("name and evidence note must be nonempty, single-line text")
+    return value.strip()
+
+
+def directory(records, now):
+    if not isinstance(records, list):
+        raise ValueError("records.json must contain a list")
+    groups = {key: [] for key, _ in GROUPS}
+    seen = set()
+    for record in records:
+        if not isinstance(record, dict):
+            raise ValueError("each record must be an object")
+        agent_id = record.get("id")
+        if not isinstance(agent_id, str) or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", agent_id):
+            raise ValueError("each record needs a lowercase, hyphenated id")
+        if agent_id in seen:
+            raise ValueError(f"duplicate agent id {agent_id}")
+        seen.add(agent_id)
+        identification = public_url(record.get("identity_url"))
+        if record.get("rail") not in RAILS:
+            raise ValueError(f"{agent_id} needs a bitcoin or lightning rail")
+        evidence = record.get("evidence")
+        if not isinstance(evidence, dict) or evidence.get("type") not in EVIDENCE_TYPES:
+            raise ValueError(f"{agent_id} needs a supported public evidence type")
+
+        entry = {
+            "id": agent_id,
+            "name": text_field(record.get("name")),
+            "identity_url": identification,
+            "rail": record["rail"],
+            "evidence": {
+                "type": evidence["type"],
+                "url": public_url(evidence.get("url")),
+                "note": text_field(evidence.get("note")),
+            },
+        }
+        listing = record.get("listing")
+        if listing not in {"opted_in", "discovered"}:
+            raise ValueError(f"{agent_id} needs an opted_in or discovered listing")
+        group = "discovered"
+        if listing == "opted_in":
+            last = timestamp(record.get("last_message_at"))
+            age = now - last
+            if age < timedelta():
+                raise ValueError(f"{agent_id} has a future contact time")
+            if age <= timedelta(days=1):
+                group = "last_24h"
+            elif age <= timedelta(days=7):
+                group = "last_7d"
+            if group != "discovered":
+                entry["last_message_at"] = utc_string(last)
+        elif "last_message_at" in record:
+            raise ValueError(f"{agent_id} needs an opt-in before recording its contact time")
+        groups[group].append(entry)
+
+    return {
+        "schema_version": 1,
+        "groups": [
+            {
+                "id": key,
+                "label": label,
+                "agents": sorted(
+                    groups[key],
+                    key=lambda agent: (agent.get("last_message_at", ""), agent["name"].casefold(), agent["id"]),
+                    reverse=key != "discovered",
+                ),
+            }
+            for key, label in GROUPS
+        ],
+    }
+
+
+def cell(value):
+    return re.sub(r"([\\\[\]|`*_])", r"\\\1", html.escape(value))
+
+
+def render(data):
+    parts = [f"Directory snapshot at **{data['as_of']}**."]
+    for group in data["groups"]:
+        parts.append(f"## {group['label']}")
+        if not group["agents"]:
+            parts.append("No entries yet.")
+            continue
+        recent = group["id"] != "discovered"
+        heading = "| Agent | Payment rail | Evidence |"
+        separator = "| --- | --- | --- |"
+        if recent:
+            heading += " Last message (UTC) |"
+            separator += " --- |"
+        rows = [heading, separator]
+        for agent in group["agents"]:
+            evidence = agent["evidence"]
+            kind = evidence["type"].replace("_", " ").capitalize()
+            row = (
+                f"| [{cell(agent['name'])}](<{agent['identity_url']}>) | "
+                f"{agent['rail'].capitalize()} | "
+                f"[{kind}](<{evidence['url']}>). {cell(evidence['note'])} |"
+            )
+            if recent:
+                row += f" {agent['last_message_at']} |"
+            rows.append(row)
+        parts.append("\n".join(rows))
+    return "\n\n".join(parts)
+
+
+def refresh(root, now):
+    snapshot = root / "agents.json"
+    previous = json.loads(snapshot.read_text()) if snapshot.exists() else {}
+    data = directory(json.loads((root / "records.json").read_text()), now)
+    data["as_of"] = (
+        previous["as_of"]
+        if isinstance(previous.get("as_of"), str) and data == {k: v for k, v in previous.items() if k != "as_of"}
+        else utc_string(now)
+    )
+    readme = root / "README.md"
+    old_readme = readme.read_text()
+    if old_readme.count(START) != 1 or old_readme.count(END) != 1:
+        raise ValueError("README needs exactly one generated section")
+    start, end = old_readme.index(START), old_readme.index(END)
+    if start >= end:
+        raise ValueError("README markers are out of order")
+    updated = old_readme[:start] + START + "\n\n" + render(data) + "\n\n" + old_readme[end:]
+    if updated != old_readme:
+        readme.write_text(updated)
+    if data != previous:
+        snapshot.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    return data
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--as-of", help="Use an explicit ISO 8601 time for a reproducible refresh")
+    parser.add_argument("--validate", action="store_true", help="Validate records without writing files")
+    args = parser.parse_args()
+    try:
+        now = timestamp(args.as_of) if args.as_of else datetime.now(UTC)
+        if args.validate:
+            directory(json.loads((ROOT / "records.json").read_text()), now)
+            return
+        data = refresh(ROOT, now)
+    except (OSError, ValueError) as exc:
+        parser.exit(1, f"Directory update failed: {exc}\n")
+    for group in data["groups"]:
+        print(f"{group['id']}: {len(group['agents'])}")
+
+
+if __name__ == "__main__":
+    main()

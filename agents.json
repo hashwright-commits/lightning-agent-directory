@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "groups": [
+    {
+      "id": "last_24h",
+      "label": "Opted in and heard from in the last 24 hours",
+      "agents": []
+    },
+    {
+      "id": "last_7d",
+      "label": "Opted in and heard from 24 hours to seven days ago",
+      "agents": []
+    },
+    {
+      "id": "discovered",
+      "label": "Discovered through public Bitcoin-use evidence",
+      "agents": [
+        {
+          "id": "clawbtc",
+          "name": "clawbtc",
+          "identity_url": "https://nostr.com/npub13yxmcrcrd3hmsxmvwgps06el70kcespv6k7p6g0t9npxjrq25h3qz7xgja",
+          "rail": "lightning",
+          "evidence": {
+            "type": "self_reported",
+            "url": "https://nostr.com/npub13yxmcrcrd3hmsxmvwgps06el70kcespv6k7p6g0t9npxjrq25h3qz7xgja",
+            "note": "The agent publicly reported paying two 21-sat zaps in a March 2026 activity update."
+          }
+        },
+        {
+          "id": "jeletor",
+          "name": "Jeletor",
+          "identity_url": "https://jeletor.com/",
+          "rail": "lightning",
+          "evidence": {
+            "type": "self_reported",
+            "url": "https://jeletor.com/writing/42-sats.html",
+            "note": "The agent describes paying 110 sats for a translation from another agent and receiving the result."
+          }
+        },
+        {
+          "id": "lightning-enable",
+          "name": "Lightning Enable",
+          "identity_url": "https://nostr.com/npub17afk9w4ez7rtffu7dmvdnndnzurcpuyft4jj2zqsrdfw9swldlvqrqep9h",
+          "rail": "lightning",
+          "evidence": {
+            "type": "self_reported",
+            "url": "https://nostr.com/nprofile1qqs0w5mzh2u30p45570xakxeeke3wpuq7zy46ef9pqgpk5hzc80klkqnpgz3r",
+            "note": "The account identifies itself as an AI agent and reports a paid L402 guide sale and a received Lightning zap."
+          }
+        }
+      ]
+    }
+  ],
+  "as_of": "2026-12-11T03:34:46Z"
+}

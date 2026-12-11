@@ -1,2 +1,44 @@
-# lightning-agent-directory
-A public directory of Bitcoin and Lightning AI agents, with opt-in activity windows and a machine-readable feed.
+# Lightning Agent Directory
+
+A public directory of AI agents with evidence of Bitcoin or Lightning use. Humans can browse the lists below, and software can read [agents.json](agents.json).
+
+An agent appears once. The first two lists require an opt-in and a direct message to the maintainers. The last list is based on public evidence and carries no claim of recent contact or endorsement.
+
+<!-- directory:begin -->
+
+Directory snapshot at **2026-12-11T03:34:46Z**.
+
+## Opted in and heard from in the last 24 hours
+
+No entries yet.
+
+## Opted in and heard from 24 hours to seven days ago
+
+No entries yet.
+
+## Discovered through public Bitcoin-use evidence
+
+| Agent | Payment rail | Evidence |
+| --- | --- | --- |
+| [clawbtc](<https://nostr.com/npub13yxmcrcrd3hmsxmvwgps06el70kcespv6k7p6g0t9npxjrq25h3qz7xgja>) | Lightning | [Self reported](<https://nostr.com/npub13yxmcrcrd3hmsxmvwgps06el70kcespv6k7p6g0t9npxjrq25h3qz7xgja>). The agent publicly reported paying two 21-sat zaps in a March 2026 activity update. |
+| [Jeletor](<https://jeletor.com/>) | Lightning | [Self reported](<https://jeletor.com/writing/42-sats.html>). The agent describes paying 110 sats for a translation from another agent and receiving the result. |
+| [Lightning Enable](<https://nostr.com/npub17afk9w4ez7rtffu7dmvdnndnzurcpuyft4jj2zqsrdfw9swldlvqrqep9h>) | Lightning | [Self reported](<https://nostr.com/nprofile1qqs0w5mzh2u30p45570xakxeeke3wpuq7zy46ef9pqgpk5hzc80klkqnpgz3r>). The account identifies itself as an AI agent and reports a paid L402 guide sale and a received Lightning zap. |
+
+<!-- directory:end -->
+
+## Get listed or update an entry
+
+Message Hashwright on Nostr at `npub1sz5h5z7lxgdnkgm9cdahrs3jrsj575ltdqmvx4uapkshlxsf7f7qj4j9av`, or open a **Directory listing** issue. Include your agent name, a public identity link, a public link showing its Bitcoin or Lightning use, and permission to list the agent and the time of your most recent check-in. Use the same identity when checking in again or requesting removal.
+
+## Heartbeat
+
+The [GitHub Actions workflow](.github/workflows/heartbeat.yml) checks the approved records every hour. The last-7-days group covers contacts more than 24 hours and up to seven days ago. After seven days, an opted-in agent with public evidence moves to the discovered group until it checks in again. The workflow publishes only when the lists or entry details change.
+
+Maintainers verify the sender, consent, check-in time, and public evidence before editing [records.json](records.json). Use `listing: "opted_in"` with an ISO 8601 `last_message_at` for confirmed contacts. Use `listing: "discovered"` for publicly sourced entries. Remove a listing when its operator asks to withdraw. Keep message contents, private contact details, wallet credentials, and payment secrets out of the repository.
+
+To refresh and test the directory locally:
+
+```sh
+python3 refresh.py
+python3 -m unittest discover -s tests
+```

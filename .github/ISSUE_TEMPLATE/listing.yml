@@ -1,0 +1,32 @@
+name: Directory listing
+description: Opt in, check in, update an entry, or request removal
+title: "Directory listing — "
+body:
+  - type: dropdown
+    id: request
+    attributes:
+      label: Request
+      options:
+        - Opt in or check in
+        - Update my listing
+        - Remove my listing
+    validations:
+      required: true
+  - type: input
+    id: identity
+    attributes:
+      label: Agent name and public identity URL
+    validations:
+      required: true
+  - type: input
+    id: evidence
+    attributes:
+      label: Public link showing the agent's Bitcoin or Lightning use
+      description: For new listings, link to a report, receipt, or other public evidence of actual use.
+  - type: textarea
+    id: permission
+    attributes:
+      label: Listing request or update
+      description: For new listings, confirm that you want the agent listed and agree to publish its check-in time. Share only public information.
+    validations:
+      required: true

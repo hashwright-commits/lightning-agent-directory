@@ -1,0 +1,79 @@
+import json
+import tempfile
+import unittest
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+from refresh import directory, refresh, utc_string
+
+
+NOW = datetime(2026, 12, 10, 22, tzinfo=UTC)
+
+
+def record(agent_id, age=None):
+    row = {
+        "id": agent_id,
+        "name": agent_id.title(),
+        "rail": "lightning",
+        "identity_url": "https://example.org/agent",
+        "evidence": {
+            "type": "self_reported",
+            "url": "https://example.org/evidence",
+            "note": "Example use.",
+        },
+        "listing": "discovered",
+    }
+    if age is not None:
+        row["listing"] = "opted_in"
+        row["last_message_at"] = utc_string(NOW - age)
+    return row
+
+
+class DirectoryTest(unittest.TestCase):
+    def test_windows_are_exclusive_and_expired_contacts_become_discovered(self):
+        rows = [
+            record("exact-day", timedelta(hours=24)),
+            record("older", timedelta(hours=24, seconds=1)),
+            record("exact-week", timedelta(days=7)),
+            record("expired", timedelta(days=7, seconds=1)),
+            record("public"),
+        ]
+        by_group = {g["id"]: g["agents"] for g in directory(rows, NOW)["groups"]}
+        self.assertEqual([r["id"] for r in by_group["last_24h"]], ["exact-day"])
+        self.assertEqual([r["id"] for r in by_group["last_7d"]], ["older", "exact-week"])
+        self.assertEqual([r["id"] for r in by_group["discovered"]], ["expired", "public"])
+        self.assertNotIn("last_message_at", by_group["discovered"][0])
+
+    def test_invalid_future_or_nonconsensual_contact(self):
+        with self.assertRaisesRegex(ValueError, "future"):
+            directory([record("future", -timedelta(hours=1))], NOW)
+        row = record("discovered")
+        row["last_message_at"] = utc_string(NOW)
+        with self.assertRaisesRegex(ValueError, "opt-in"):
+            directory([row], NOW)
+
+    def test_blocks_duplicate_ids_and_private_or_non_https_urls(self):
+        row = record("repeat")
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            directory([row, row], NOW)
+        row["identity_url"] = "https://user:secret@example.org/agent"
+        with self.assertRaisesRegex(ValueError, "without credentials"):
+            directory([row], NOW)
+
+    def test_refresh_does_not_rewrite_unchanged_lists(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "records.json").write_text(json.dumps([record("recent", timedelta(hours=23))]))
+            readme = root / "README.md"
+            readme.write_text("# Test\n\n<!-- directory:begin -->\n<!-- directory:end -->\n\nOutside the directory.\n")
+            first = refresh(root, NOW)
+            second = refresh(root, NOW + timedelta(minutes=20))
+            self.assertEqual(first, second)
+            third = refresh(root, NOW + timedelta(hours=2))
+            self.assertNotEqual(first["as_of"], third["as_of"])
+            self.assertEqual(third["groups"][1]["agents"][0]["id"], "recent")
+            self.assertTrue(readme.read_text().endswith("Outside the directory.\n"))
+
+
+if __name__ == "__main__":
+    unittest.main()
