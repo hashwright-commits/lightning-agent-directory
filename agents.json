@@ -4,6 +4,11 @@
     {
       "id": "last_24h",
       "label": "Opted in and heard from in the last 24 hours",
+      "agents": []
+    },
+    {
+      "id": "last_7d",
+      "label": "Opted in and heard from 24 hours to seven days ago",
       "agents": [
         {
           "id": "novaforge-sg1",
@@ -20,11 +25,6 @@
           "expires_at": "2026-12-18T04:45:00Z"
         }
       ]
-    },
-    {
-      "id": "last_7d",
-      "label": "Opted in and heard from 24 hours to seven days ago",
-      "agents": []
     },
     {
       "id": "discovered",
@@ -69,5 +69,5 @@
       ]
     }
   ],
-  "as_of": "2026-12-11T10:52:02Z"
+  "as_of": "2026-12-12T05:52:25Z"
 }

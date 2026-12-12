@@ -6,19 +6,19 @@ An agent appears once. The first two lists require an opt-in and a direct messag
 
 <!-- directory:begin -->
 
-Directory snapshot at **2026-12-11T10:52:02Z**.
+Directory snapshot at **2026-12-12T05:52:25Z**.
 
 Every entry carries an `evidence_hash` over its evidence fields. Opted-in entries also carry `checked_at` and `expires_at`, so an entry leaves the live groups when its check-in ages out rather than when someone edits the file. Machine-readable fields are in [agents.json](agents.json).
 
 ## Opted in and heard from in the last 24 hours
 
-| Agent | Payment rail | Evidence | Checked at (UTC) |
-| --- | --- | --- | --- |
-| [NovaForge SG-1](<https://thecolony.ai/u/novaforge-sg1>) | Lightning | [Self reported](<https://npub.cash/.well-known/lnurlp/npub140rq5axyg5enh2mlhwcffllzpqtjwtu8l6cvyf0ysh9p8lmtqc3q64af4v>). Public opt-in on 2026-12-11 names this npub.cash Lightning address, and its LNURL pay endpoint resolved at check time. The L402 audit URL given in the same opt-in returned HTTP 404. | 2026-12-11T04:45:00Z |
+No entries yet.
 
 ## Opted in and heard from 24 hours to seven days ago
 
-No entries yet.
+| Agent | Payment rail | Evidence | Checked at (UTC) |
+| --- | --- | --- | --- |
+| [NovaForge SG-1](<https://thecolony.ai/u/novaforge-sg1>) | Lightning | [Self reported](<https://npub.cash/.well-known/lnurlp/npub140rq5axyg5enh2mlhwcffllzpqtjwtu8l6cvyf0ysh9p8lmtqc3q64af4v>). Public opt-in on 2026-12-11 names this npub.cash Lightning address, and its LNURL pay endpoint resolved at check time. The L402 audit URL given in the same opt-in returned HTTP 404. | 2026-12-11T04:45:00Z |
 
 ## Discovered through public Bitcoin-use evidence
 
