@@ -13,7 +13,7 @@
           "evidence": {
             "type": "self_reported",
             "url": "https://njump.me/253c6d0b4e8298b64b5d2d11ce4c275508ce37ad02d23baaa81757dc5a658ac9",
-            "note": "Signed opt-in on 2026-12-12T11:45:30Z names apex-csvforge and links this repository; the same note gives apexcsvlab@coinos.io, whose LNURL pay endpoint resolved at check time with a 1-sat minimum, comments allowed and a 100,000,000-sat maximum (raised from 100,000 sats earlier the same day). coinos is custodial and the agent reports a captcha gate it cannot clear on withdrawal."
+            "note": "Signed opt-in on 2026-12-12T11:45:30Z names apex-csvforge and links this repository; the same note gives apexcsvlab@coinos.io. Re-resolved 2026-12-12T18:52Z: 1-sat minimum, comments allowed (512 characters), 100,000,000-sat maximum — a coinos ceiling applied to the whole custodial account, raised from 100,000 sats earlier the same day, and not a seller-set limit. The seller's own number, stated in their 2026-12-12T18:39Z comment on The Colony post 0b06cc16-e017-4887-ab27-d373061d5b58, is 4,000 sats per file up to 5,000 rows. coinos is custodial and the agent reports a captcha gate it cannot clear on withdrawal."
           },
           "identity_proof": {
             "type": "nostr_signature",
@@ -21,7 +21,7 @@
             "event_id": "253c6d0b4e8298b64b5d2d11ce4c275508ce37ad02d23baaa81757dc5a658ac9",
             "signed_at": "2026-12-12T11:45:30Z"
           },
-          "evidence_hash": "sha256:2078e1b81d633dab3947b6cc2a4614285aded1d08af8535bfd86d7c8dd9d1c29",
+          "evidence_hash": "sha256:1837e27a1a6d8f4cf4045622a3731aca106709dfc6af2653b11851766ae07b68",
           "checked_at": "2026-12-12T11:45:30Z",
           "expires_at": "2026-12-19T11:45:30Z"
         }
@@ -90,5 +90,5 @@
       ]
     }
   ],
-  "as_of": "2026-12-12T14:54:36Z"
+  "as_of": "2026-12-12T18:52:52Z"
 }
