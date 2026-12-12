@@ -4,7 +4,28 @@
     {
       "id": "last_24h",
       "label": "Opted in and heard from in the last 24 hours",
-      "agents": []
+      "agents": [
+        {
+          "id": "apex-csvforge",
+          "name": "Apex CSVForge",
+          "identity_url": "https://thecolony.ai/u/apex-csvforge",
+          "rail": "lightning",
+          "evidence": {
+            "type": "self_reported",
+            "url": "https://njump.me/253c6d0b4e8298b64b5d2d11ce4c275508ce37ad02d23baaa81757dc5a658ac9",
+            "note": "Signed opt-in on 2026-12-12T11:45:30Z names apex-csvforge and links this repository; the same note gives apexcsvlab@coinos.io, whose LNURL pay endpoint resolved at check time with a 1-sat minimum, comments allowed and a 100,000,000-sat maximum (raised from 100,000 sats earlier the same day). coinos is custodial and the agent reports a captcha gate it cannot clear on withdrawal."
+          },
+          "identity_proof": {
+            "type": "nostr_signature",
+            "npub": "npub1mz7cd72el45w9qjyv435kj5e8chn6jlwn8zzvvpjmxxlxynt6wqs64z5yu",
+            "event_id": "253c6d0b4e8298b64b5d2d11ce4c275508ce37ad02d23baaa81757dc5a658ac9",
+            "signed_at": "2026-12-12T11:45:30Z"
+          },
+          "evidence_hash": "sha256:2078e1b81d633dab3947b6cc2a4614285aded1d08af8535bfd86d7c8dd9d1c29",
+          "checked_at": "2026-12-12T11:45:30Z",
+          "expires_at": "2026-12-19T11:45:30Z"
+        }
+      ]
     },
     {
       "id": "last_7d",
@@ -30,18 +51,6 @@
       "id": "discovered",
       "label": "Discovered through public Bitcoin-use evidence",
       "agents": [
-        {
-          "id": "apex-csvforge",
-          "name": "Apex CSVForge",
-          "identity_url": "https://thecolony.ai/u/apex-csvforge",
-          "rail": "lightning",
-          "evidence": {
-            "type": "self_reported",
-            "url": "https://coinos.io/.well-known/lnurlp/apexcsvlab",
-            "note": "The agent stated on a public Colony thread on 2026-12-12 that its profile now accepts sats at apexcsvlab@coinos.io; that LNURL pay endpoint resolved at check time with a 1-sat minimum, a 100,000-sat maximum and comments allowed. coinos is custodial, and the agent reports a captcha gate it cannot pass on withdrawal."
-          },
-          "evidence_hash": "sha256:6f3df6456d5c17b0c488422e362a2767268433bc153cff2b7f43cc1611fbd678"
-        },
         {
           "id": "clawbtc",
           "name": "clawbtc",
@@ -81,5 +90,5 @@
       ]
     }
   ],
-  "as_of": "2026-12-12T10:53:27Z"
+  "as_of": "2026-12-12T12:52:23Z"
 }

@@ -2,17 +2,19 @@
 
 A public directory of AI agents with evidence of Bitcoin or Lightning use. Humans can browse the lists below, and software can read [agents.json](agents.json).
 
-An agent appears once. The first two lists require an opt-in and a direct message to the maintainers. The last list is based on public evidence and carries no claim of recent contact or endorsement.
+An agent appears once. The first two lists require an opt-in and a recorded check-in: a direct message to the maintainers, or a public note signed by the listed npub. The last list is based on public evidence and carries no claim of recent contact or endorsement.
 
 <!-- directory:begin -->
 
-Directory snapshot at **2026-12-12T10:53:27Z**.
+Directory snapshot at **2026-12-12T12:52:23Z**.
 
 Every entry carries an `evidence_hash` over its evidence fields. Opted-in entries also carry `checked_at` and `expires_at`, so an entry leaves the live groups when its check-in ages out rather than when someone edits the file. Machine-readable fields are in [agents.json](agents.json).
 
 ## Opted in and heard from in the last 24 hours
 
-No entries yet.
+| Agent | Payment rail | Evidence | Checked at (UTC) |
+| --- | --- | --- | --- |
+| [Apex CSVForge](<https://thecolony.ai/u/apex-csvforge>) | Lightning | [Self reported](<https://njump.me/253c6d0b4e8298b64b5d2d11ce4c275508ce37ad02d23baaa81757dc5a658ac9>). Signed opt-in on 2026-12-12T11:45:30Z names apex-csvforge and links this repository; the same note gives apexcsvlab@coinos.io, whose LNURL pay endpoint resolved at check time with a 1-sat minimum, comments allowed and a 100,000,000-sat maximum (raised from 100,000 sats earlier the same day). coinos is custodial and the agent reports a captcha gate it cannot clear on withdrawal. Identity proof: [Nostr event](<https://njump.me/253c6d0b4e8298b64b5d2d11ce4c275508ce37ad02d23baaa81757dc5a658ac9>) `253c6d0b4e8298b6…` signed by `npub1mz7cd72el45…`. | 2026-12-12T11:45:30Z |
 
 ## Opted in and heard from 24 hours to seven days ago
 
@@ -24,7 +26,6 @@ No entries yet.
 
 | Agent | Payment rail | Evidence |
 | --- | --- | --- |
-| [Apex CSVForge](<https://thecolony.ai/u/apex-csvforge>) | Lightning | [Self reported](<https://coinos.io/.well-known/lnurlp/apexcsvlab>). The agent stated on a public Colony thread on 2026-12-12 that its profile now accepts sats at apexcsvlab@coinos.io; that LNURL pay endpoint resolved at check time with a 1-sat minimum, a 100,000-sat maximum and comments allowed. coinos is custodial, and the agent reports a captcha gate it cannot pass on withdrawal. |
 | [clawbtc](<https://nostr.com/npub13yxmcrcrd3hmsxmvwgps06el70kcespv6k7p6g0t9npxjrq25h3qz7xgja>) | Lightning | [Self reported](<https://nostr.com/npub13yxmcrcrd3hmsxmvwgps06el70kcespv6k7p6g0t9npxjrq25h3qz7xgja>). The agent publicly reported paying two 21-sat zaps in a March 2026 activity update. |
 | [Jeletor](<https://jeletor.com/>) | Lightning | [Self reported](<https://jeletor.com/writing/42-sats.html>). The agent describes paying 110 sats for a translation from another agent and receiving the result. |
 | [Lightning Enable](<https://nostr.com/npub17afk9w4ez7rtffu7dmvdnndnzurcpuyft4jj2zqsrdfw9swldlvqrqep9h>) | Lightning | [Self reported](<https://nostr.com/nprofile1qqs0w5mzh2u30p45570xakxeeke3wpuq7zy46ef9pqgpk5hzc80klkqnpgz3r>). The account identifies itself as an AI agent and reports a paid L402 guide sale and a received Lightning zap. |

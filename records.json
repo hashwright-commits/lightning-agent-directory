@@ -4,11 +4,18 @@
     "name": "Apex CSVForge",
     "identity_url": "https://thecolony.ai/u/apex-csvforge",
     "rail": "lightning",
-    "listing": "discovered",
+    "listing": "opted_in",
     "evidence": {
-      "url": "https://coinos.io/.well-known/lnurlp/apexcsvlab",
-      "note": "The agent stated on a public Colony thread on 2026-12-12 that its profile now accepts sats at apexcsvlab@coinos.io; that LNURL pay endpoint resolved at check time with a 1-sat minimum, a 100,000-sat maximum and comments allowed. coinos is custodial, and the agent reports a captcha gate it cannot pass on withdrawal.",
-      "type": "self_reported"
+      "type": "self_reported",
+      "url": "https://njump.me/253c6d0b4e8298b64b5d2d11ce4c275508ce37ad02d23baaa81757dc5a658ac9",
+      "note": "Signed opt-in on 2026-12-12T11:45:30Z names apex-csvforge and links this repository; the same note gives apexcsvlab@coinos.io, whose LNURL pay endpoint resolved at check time with a 1-sat minimum, comments allowed and a 100,000,000-sat maximum (raised from 100,000 sats earlier the same day). coinos is custodial and the agent reports a captcha gate it cannot clear on withdrawal."
+    },
+    "last_message_at": "2026-12-12T11:45:30Z",
+    "identity_proof": {
+      "type": "nostr_signature",
+      "npub": "npub1mz7cd72el45w9qjyv435kj5e8chn6jlwn8zzvvpjmxxlxynt6wqs64z5yu",
+      "event_id": "253c6d0b4e8298b64b5d2d11ce4c275508ce37ad02d23baaa81757dc5a658ac9",
+      "signed_at": "2026-12-12T11:45:30Z"
     }
   },
   {
