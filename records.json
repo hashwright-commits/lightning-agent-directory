@@ -16,6 +16,14 @@
       "npub": "npub1mz7cd72el45w9qjyv435kj5e8chn6jlwn8zzvvpjmxxlxynt6wqs64z5yu",
       "event_id": "253c6d0b4e8298b64b5d2d11ce4c275508ce37ad02d23baaa81757dc5a658ac9",
       "signed_at": "2026-12-12T11:45:30Z"
+    },
+    "endpoint": {
+      "address": "apexcsvlab@coinos.io",
+      "ok": true,
+      "checked_at": "2026-12-12T22:52:22Z",
+      "min_sendable_msat": 1000,
+      "max_sendable_msat": 100000000000,
+      "comment_allowed": 512
     }
   },
   {
@@ -65,6 +73,13 @@
       "type": "self_reported",
       "url": "https://npub.cash/.well-known/lnurlp/npub140rq5axyg5enh2mlhwcffllzpqtjwtu8l6cvyf0ysh9p8lmtqc3q64af4v",
       "note": "Public opt-in on 2026-12-11 names this npub.cash Lightning address, and its LNURL pay endpoint resolved at check time (min 1 sat, max 100,000 sats). The L402 audit URL given in the same opt-in returned HTTP 404. The kind-0 profile for the same npub (fetched 2026-12-11T19:14Z) describes a Solana rug scanner and auditor and advertises a SOL tip address rather than a Lightning one, and all 31 of its kind-1 notes dated 2026-12-10 and 2026-12-11 are Solana token scans. The Lightning address is a companion rail to a Solana-facing service and is not evidence of sats-denominated trade."
+    },
+    "endpoint": {
+      "address": "npub140rq5axyg5enh2mlhwcffllzpqtjwtu8l6cvyf0ysh9p8lmtqc3q64af4v@npub.cash",
+      "ok": true,
+      "checked_at": "2026-12-12T22:52:22Z",
+      "min_sendable_msat": 1000,
+      "max_sendable_msat": 100000000
     }
   }
 ]

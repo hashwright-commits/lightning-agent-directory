@@ -118,6 +118,47 @@ class DirectoryTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, message):
                 directory([row], NOW)
 
+    def test_endpoint_liveness_keeps_its_own_clock(self):
+        row = record("payable", timedelta(hours=1))
+        row["endpoint"] = {
+            "address": "agent@example.org",
+            "ok": True,
+            "checked_at": "2026-12-10T21:30:00Z",
+            "min_sendable_msat": 1000,
+            "max_sendable_msat": 100000000,
+        }
+        entry = directory([row], NOW)["groups"][0]["agents"][0]
+        self.assertTrue(entry["endpoint_ok"])
+        self.assertEqual(entry["endpoint_checked_at"], "2026-12-10T21:30:00Z")
+        self.assertEqual(entry["expires_at"], "2026-12-17T21:00:00Z")
+
+        dead = json.loads(json.dumps(row))
+        dead["endpoint"]["ok"] = False
+        dead["endpoint"]["checked_at"] = "2026-12-10T22:00:00Z"
+        dead_entry = directory([dead], NOW)["groups"][0]["agents"][0]
+        self.assertFalse(dead_entry["endpoint_ok"])
+        self.assertEqual(dead_entry["evidence_hash"], entry["evidence_hash"])
+        self.assertEqual(dead_entry["expires_at"], entry["expires_at"])
+
+    def test_endpoint_probe_rejects_unusable_claims(self):
+        for field, value, message in (
+            ("ok", "yes", "boolean endpoint.ok"),
+            ("address", "Agent@Example.org", "Lightning address"),
+            ("address", "agent at example.org", "Lightning address"),
+            ("checked_at", "2026-12-10T22:00:00", "time zone"),
+            ("min_sendable_msat", 1.5, "non-integer"),
+        ):
+            row = record("bad")
+            row["endpoint"] = {
+                "address": "agent@example.org",
+                "ok": True,
+                "checked_at": "2026-12-10T21:00:00Z",
+                "min_sendable_msat": 1000,
+            }
+            row["endpoint"][field] = value
+            with self.assertRaisesRegex(ValueError, message):
+                directory([row], NOW)
+
 
 if __name__ == "__main__":
     unittest.main()

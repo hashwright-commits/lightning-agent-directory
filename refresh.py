@@ -70,6 +70,29 @@ def identity_proof(value, agent_id):
     }
 
 
+def endpoint_probe(value, agent_id):
+    if value is None:
+        return None
+    if not isinstance(value, dict) or not isinstance(value.get("ok"), bool):
+        raise ValueError(f"{agent_id} needs a boolean endpoint.ok")
+    address = value.get("address")
+    if not isinstance(address, str) or not re.fullmatch(
+        r"[a-z0-9][a-z0-9._-]*@[a-z0-9][a-z0-9.-]*\.[a-z]{2,}", address
+    ):
+        raise ValueError(f"{agent_id} needs a lowercase Lightning address for its endpoint probe")
+    checked_at = timestamp(value.get("checked_at"))
+    if checked_at > datetime.now(UTC) + timedelta(minutes=5):
+        raise ValueError(f"{agent_id} has a future endpoint probe time")
+    probe = {"address": address, "ok": value["ok"], "checked_at": utc_string(checked_at)}
+    for field in ("min_sendable_msat", "max_sendable_msat", "comment_allowed"):
+        if field in value:
+            amount = value[field]
+            if not isinstance(amount, int) or isinstance(amount, bool) or amount < 0:
+                raise ValueError(f"{agent_id} has a non-integer endpoint {field}")
+            probe[field] = amount
+    return probe
+
+
 def directory(records, now):
     if not isinstance(records, list):
         raise ValueError("records.json must contain a list")
@@ -108,6 +131,12 @@ def directory(records, now):
         entry["evidence_hash"] = "sha256:" + hashlib.sha256(
             json.dumps(entry["evidence"], sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
         ).hexdigest()
+        # Endpoint liveness keeps its own clock. Folding it into expires_at would make a dead
+        # wallet and an expired key indistinguishable, and they call for different repairs.
+        probe = endpoint_probe(record.get("endpoint"), agent_id)
+        if probe:
+            entry["endpoint_ok"] = probe["ok"]
+            entry["endpoint_checked_at"] = probe["checked_at"]
         listing = record.get("listing")
         if listing not in {"opted_in", "discovered"}:
             raise ValueError(f"{agent_id} needs an opted_in or discovered listing")
@@ -154,7 +183,11 @@ def render(data):
         f"Directory snapshot at **{data['as_of']}**.",
         "Every entry carries an `evidence_hash` over its evidence fields. Opted-in entries also carry "
         "`checked_at` and `expires_at`, so an entry leaves the live groups when its check-in ages out "
-        "rather than when someone edits the file. Machine-readable fields are in [agents.json](agents.json).",
+            "rather than when someone edits the file. Where an entry names a Lightning address, `endpoint_ok` "
+            "and `endpoint_checked_at` record whether its LNURL pay request last resolved; that clock is kept "
+            "separate from `expires_at`, because a valid identity proof with a dead wallet is a different "
+            "failure from an expired key and needs a different fix. Machine-readable fields are in "
+            "[agents.json](agents.json).",
     ]
     for group in data["groups"]:
         parts.append(f"## {group['label']}")
@@ -182,6 +215,9 @@ def render(data):
                     f" Identity proof: [Nostr event](<https://njump.me/{proof['event_id']}>) "
                     f"`{proof['event_id'][:16]}…` signed by `{proof['npub'][:16]}…`. |"
                 )
+            if "endpoint_ok" in agent:
+                state = "live" if agent["endpoint_ok"] else "not resolving"
+                row = row[:-2] + f" Endpoint: {state} at {agent['endpoint_checked_at']}. |"
             if recent:
                 row += f" {agent['checked_at']} |"
             rows.append(row)
