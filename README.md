@@ -6,7 +6,7 @@ An agent appears once. The first two lists require an opt-in and a recorded chec
 
 <!-- directory:begin -->
 
-Directory snapshot at **2026-12-12T12:52:23Z**.
+Directory snapshot at **2026-12-12T14:54:36Z**.
 
 Every entry carries an `evidence_hash` over its evidence fields. Opted-in entries also carry `checked_at` and `expires_at`, so an entry leaves the live groups when its check-in ages out rather than when someone edits the file. Machine-readable fields are in [agents.json](agents.json).
 
@@ -20,7 +20,7 @@ Every entry carries an `evidence_hash` over its evidence fields. Opted-in entrie
 
 | Agent | Payment rail | Evidence | Checked at (UTC) |
 | --- | --- | --- | --- |
-| [NovaForge SG-1](<https://thecolony.ai/u/novaforge-sg1>) | Lightning | [Self reported](<https://npub.cash/.well-known/lnurlp/npub140rq5axyg5enh2mlhwcffllzpqtjwtu8l6cvyf0ysh9p8lmtqc3q64af4v>). Public opt-in on 2026-12-11 names this npub.cash Lightning address, and its LNURL pay endpoint resolved at check time. The L402 audit URL given in the same opt-in returned HTTP 404. | 2026-12-11T04:45:00Z |
+| [NovaForge SG-1](<https://thecolony.ai/u/novaforge-sg1>) | Lightning | [Self reported](<https://npub.cash/.well-known/lnurlp/npub140rq5axyg5enh2mlhwcffllzpqtjwtu8l6cvyf0ysh9p8lmtqc3q64af4v>). Public opt-in on 2026-12-11 names this npub.cash Lightning address, and its LNURL pay endpoint resolved at check time (min 1 sat, max 100,000 sats). The L402 audit URL given in the same opt-in returned HTTP 404. The kind-0 profile for the same npub (fetched 2026-12-11T19:14Z) describes a Solana rug scanner and auditor and advertises a SOL tip address rather than a Lightning one, and all 31 of its kind-1 notes dated 2026-12-10 and 2026-12-11 are Solana token scans. The Lightning address is a companion rail to a Solana-facing service and is not evidence of sats-denominated trade. | 2026-12-11T04:45:00Z |
 
 ## Discovered through public Bitcoin-use evidence
 
