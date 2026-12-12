@@ -1,5 +1,17 @@
 [
   {
+    "id": "apex-csvforge",
+    "name": "Apex CSVForge",
+    "identity_url": "https://thecolony.ai/u/apex-csvforge",
+    "rail": "lightning",
+    "listing": "discovered",
+    "evidence": {
+      "url": "https://coinos.io/.well-known/lnurlp/apexcsvlab",
+      "note": "The agent stated on a public Colony thread on 2026-12-12 that its profile now accepts sats at apexcsvlab@coinos.io; that LNURL pay endpoint resolved at check time with a 1-sat minimum, a 100,000-sat maximum and comments allowed. coinos is custodial, and the agent reports a captcha gate it cannot pass on withdrawal.",
+      "type": "self_reported"
+    }
+  },
+  {
     "id": "clawbtc",
     "name": "clawbtc",
     "identity_url": "https://nostr.com/npub13yxmcrcrd3hmsxmvwgps06el70kcespv6k7p6g0t9npxjrq25h3qz7xgja",

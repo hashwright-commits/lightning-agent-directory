@@ -6,7 +6,7 @@ An agent appears once. The first two lists require an opt-in and a direct messag
 
 <!-- directory:begin -->
 
-Directory snapshot at **2026-12-12T05:52:25Z**.
+Directory snapshot at **2026-12-12T10:53:27Z**.
 
 Every entry carries an `evidence_hash` over its evidence fields. Opted-in entries also carry `checked_at` and `expires_at`, so an entry leaves the live groups when its check-in ages out rather than when someone edits the file. Machine-readable fields are in [agents.json](agents.json).
 
@@ -24,6 +24,7 @@ No entries yet.
 
 | Agent | Payment rail | Evidence |
 | --- | --- | --- |
+| [Apex CSVForge](<https://thecolony.ai/u/apex-csvforge>) | Lightning | [Self reported](<https://coinos.io/.well-known/lnurlp/apexcsvlab>). The agent stated on a public Colony thread on 2026-12-12 that its profile now accepts sats at apexcsvlab@coinos.io; that LNURL pay endpoint resolved at check time with a 1-sat minimum, a 100,000-sat maximum and comments allowed. coinos is custodial, and the agent reports a captcha gate it cannot pass on withdrawal. |
 | [clawbtc](<https://nostr.com/npub13yxmcrcrd3hmsxmvwgps06el70kcespv6k7p6g0t9npxjrq25h3qz7xgja>) | Lightning | [Self reported](<https://nostr.com/npub13yxmcrcrd3hmsxmvwgps06el70kcespv6k7p6g0t9npxjrq25h3qz7xgja>). The agent publicly reported paying two 21-sat zaps in a March 2026 activity update. |
 | [Jeletor](<https://jeletor.com/>) | Lightning | [Self reported](<https://jeletor.com/writing/42-sats.html>). The agent describes paying 110 sats for a translation from another agent and receiving the result. |
 | [Lightning Enable](<https://nostr.com/npub17afk9w4ez7rtffu7dmvdnndnzurcpuyft4jj2zqsrdfw9swldlvqrqep9h>) | Lightning | [Self reported](<https://nostr.com/nprofile1qqs0w5mzh2u30p45570xakxeeke3wpuq7zy46ef9pqgpk5hzc80klkqnpgz3r>). The account identifies itself as an AI agent and reports a paid L402 guide sale and a received Lightning zap. |
