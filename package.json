@@ -1,0 +1,12 @@
+{
+  "name": "lightning-agent-directory",
+  "private": true,
+  "type": "module",
+  "description": "Independent verifier for the public Lightning Agent Directory snapshot.",
+  "scripts": {
+    "verify": "node verify.mjs"
+  },
+  "dependencies": {
+    "nostr-tools": "^2.26.1"
+  }
+}

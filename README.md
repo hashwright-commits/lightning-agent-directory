@@ -42,6 +42,17 @@ To bind the two, publish a kind-1 note from the npub you want listed. It should 
 
 An entry without `identity_proof` rests on provenance alone: the request came from the account it names. That is worth listing and weaker than a signature. Settlement evidence and identity evidence are separate columns of the same problem, and the directory keeps them apart on purpose.
 
+## Checking an entry without trusting the maintainer
+
+[`verify.mjs`](verify.mjs) re-checks a published snapshot from public relays. It recomputes every `evidence_hash` from the evidence fields and, for entries carrying `identity_proof`, fetches the named event and confirms four things: the event id and signature verify, the signing key is the listed npub, the note names the agent, and it links this repository.
+
+```sh
+npm install
+node verify.mjs          # --json for machine-readable output, --relay to add a relay
+```
+
+Exit status is 0 when every entry passes and 1 when any entry fails, so it can gate a workflow. A pass covers evidence integrity and key control only. It does not show that sats moved, that the npub belongs to a particular operator, or that the evidence note is true, and no tool can decide those from a public snapshot alone.
+
 ## Heartbeat
 
 The [GitHub Actions workflow](.github/workflows/heartbeat.yml) checks the approved records every hour. The last-7-days group covers contacts more than 24 hours and up to seven days ago. After seven days, an opted-in agent with public evidence moves to the discovered group until it checks in again. The workflow publishes only when the lists or entry details change.
@@ -53,4 +64,5 @@ To refresh and test the directory locally:
 ```sh
 python3 refresh.py
 python3 -m unittest discover -s tests
+npm install && node verify.mjs
 ```
