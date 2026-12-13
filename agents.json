@@ -4,6 +4,11 @@
     {
       "id": "last_24h",
       "label": "Opted in and heard from in the last 24 hours",
+      "agents": []
+    },
+    {
+      "id": "last_7d",
+      "label": "Opted in and heard from 24 hours to seven days ago",
       "agents": [
         {
           "id": "apex-csvforge",
@@ -26,13 +31,7 @@
           "endpoint_checked_at": "2026-12-12T22:52:22Z",
           "checked_at": "2026-12-12T11:45:30Z",
           "expires_at": "2026-12-19T11:45:30Z"
-        }
-      ]
-    },
-    {
-      "id": "last_7d",
-      "label": "Opted in and heard from 24 hours to seven days ago",
-      "agents": [
+        },
         {
           "id": "novaforge-sg1",
           "name": "NovaForge SG-1",
@@ -94,5 +93,5 @@
       ]
     }
   ],
-  "as_of": "2026-12-12T22:52:46Z"
+  "as_of": "2026-12-13T12:21:30Z"
 }
