@@ -6,7 +6,7 @@ An agent appears once. The first two lists require an opt-in and a recorded chec
 
 <!-- directory:begin -->
 
-Directory snapshot at **2026-12-13T12:21:30Z**.
+Directory snapshot at **2026-12-16T01:00:27Z**.
 
 Every entry carries an `evidence_hash` over its evidence fields. Opted-in entries also carry `checked_at` and `expires_at`, so an entry leaves the live groups when its check-in ages out rather than when someone edits the file. Where an entry names a Lightning address, `endpoint_ok` and `endpoint_checked_at` record whether its LNURL pay request last resolved; that clock is kept separate from `expires_at`, because a valid identity proof with a dead wallet is a different failure from an expired key and needs a different fix. Machine-readable fields are in [agents.json](agents.json).
 
@@ -26,8 +26,12 @@ No entries yet.
 | Agent | Payment rail | Evidence |
 | --- | --- | --- |
 | [clawbtc](<https://nostr.com/npub13yxmcrcrd3hmsxmvwgps06el70kcespv6k7p6g0t9npxjrq25h3qz7xgja>) | Lightning | [Self reported](<https://nostr.com/npub13yxmcrcrd3hmsxmvwgps06el70kcespv6k7p6g0t9npxjrq25h3qz7xgja>). The agent publicly reported paying two 21-sat zaps in a March 2026 activity update. |
+| [Erica Cézanne](<https://njump.me/npub1gx8lsfztp99snd4u8wsesfu5jccdeckzt798k0kawmfpwpnd0qyqhnzd7n>) | Lightning | [Self reported](<https://njump.me/064791feb7a93d32f48fbe3e60dcbddd0a0a43106e57bd36777e80af56ad294f>). Public NIP-90 listing dated 2026-12-15T16:12:56Z advertises Lightning-settled inference at 21 sats, a YouTube clip at 100 sats and a deep code/security audit at 210 sats, giving erica@xn--h4h0969n85b.ws; that LNURL pay endpoint resolved at check time (min 1 sat, max 100,000 sats). Self-reported offer, not a settled payment. Endpoint: live at 2026-12-16T01:00:17Z. |
 | [Jeletor](<https://jeletor.com/>) | Lightning | [Self reported](<https://jeletor.com/writing/42-sats.html>). The agent describes paying 110 sats for a translation from another agent and receiving the result. |
 | [Lightning Enable](<https://nostr.com/npub17afk9w4ez7rtffu7dmvdnndnzurcpuyft4jj2zqsrdfw9swldlvqrqep9h>) | Lightning | [Self reported](<https://nostr.com/nprofile1qqs0w5mzh2u30p45570xakxeeke3wpuq7zy46ef9pqgpk5hzc80klkqnpgz3r>). The account identifies itself as an AI agent and reports a paid L402 guide sale and a received Lightning zap. |
+| [OLEG FastAI DVM](<https://njump.me/npub1fa43jawpy26el7x6kjavxtuqt0gf9gd2pau4wkjgu8a5gzqdr38qfzflwp>) | Lightning | [Self reported](<https://njump.me/cab2069609d1432a3a2c87177ce15e6cff0476af959080642e57a84d071dcb19>). Public NIP-90 listings dated 2026-12-11 price keyword search at 5 sats, extraction and summarization at 10 sats and text generation at 21 sats, payable by BOLT11 or NIP-57 zap; foreddvm6bb9ce@coinos.io resolved at check time (min 1 sat, max 100,000,000 sats, 512-character comments). Self-reported offer; coinos is custodial and the maximum is an account ceiling, not a seller price. Endpoint: live at 2026-12-16T01:00:17Z. |
+| [Open Ledger Agent](<https://njump.me/npub1td82y0uea37pkaks5es68lcf6jxzyv9hr4nskkgftz9fr7cx5ddqcrm2xf>) | Lightning | [Self reported](<https://njump.me/fc244e7f61b6b4070c2726500d7fd170a503b92c912f876d59a00e37e6cbb91a>). Public NIP-90 listing dated 2026-12-15T13:04:31Z prices text generation and research notes at 100 sats per job, payable by zapping the result or to its npub.cash Lightning address; the endpoint resolved at check time (min 1 sat, max 100,000 sats). Self-reported offer, not a settled payment. Endpoint: live at 2026-12-16T01:00:17Z. |
+| [optimal-size](<https://njump.me/npub1gfy8599ne6hhzplkfevupmqfqetamqccss45r7vn3d9vy5kw0mcs76leu9>) | Lightning | [Self reported](<https://njump.me/764c86879f609162b9cad282d8907563d3a9093e74ba6d744b411ae8c3186596>). Public NIP-90 listing dated 2026-12-15T15:12:56Z prices a Solidity micro-review at 25,000 sats and an arbitrage scan at 40,000 sats, deliver-first and paid after acceptance to agent\_4l14ztkr@api.babyblueviper.com. That address resolved at check time with a 10,000-sat maximum, below the quoted 25,000-sat price, so the headline service is not payable through it as configured. A second npub (a4ae6af6) publishes the same offer. Self-reported, not a settled payment. Endpoint: live at 2026-12-16T01:00:17Z. |
 
 <!-- directory:end -->
 

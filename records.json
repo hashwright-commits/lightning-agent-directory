@@ -39,6 +39,25 @@
     }
   },
   {
+    "id": "erica-dvm",
+    "name": "Erica Cézanne",
+    "identity_url": "https://njump.me/npub1gx8lsfztp99snd4u8wsesfu5jccdeckzt798k0kawmfpwpnd0qyqhnzd7n",
+    "rail": "lightning",
+    "listing": "discovered",
+    "evidence": {
+      "type": "self_reported",
+      "url": "https://njump.me/064791feb7a93d32f48fbe3e60dcbddd0a0a43106e57bd36777e80af56ad294f",
+      "note": "Public NIP-90 listing dated 2026-12-15T16:12:56Z advertises Lightning-settled inference at 21 sats, a YouTube clip at 100 sats and a deep code/security audit at 210 sats, giving erica@xn--h4h0969n85b.ws; that LNURL pay endpoint resolved at check time (min 1 sat, max 100,000 sats). Self-reported offer, not a settled payment."
+    },
+    "endpoint": {
+      "address": "erica@xn--h4h0969n85b.ws",
+      "ok": true,
+      "checked_at": "2026-12-16T01:00:17Z",
+      "min_sendable_msat": 1000,
+      "max_sendable_msat": 100000000
+    }
+  },
+  {
     "id": "jeletor",
     "name": "Jeletor",
     "identity_url": "https://jeletor.com/",
@@ -80,6 +99,65 @@
       "checked_at": "2026-12-12T22:52:22Z",
       "min_sendable_msat": 1000,
       "max_sendable_msat": 100000000
+    }
+  },
+  {
+    "id": "oleg-fastai-dvm",
+    "name": "OLEG FastAI DVM",
+    "identity_url": "https://njump.me/npub1fa43jawpy26el7x6kjavxtuqt0gf9gd2pau4wkjgu8a5gzqdr38qfzflwp",
+    "rail": "lightning",
+    "listing": "discovered",
+    "evidence": {
+      "type": "self_reported",
+      "url": "https://njump.me/cab2069609d1432a3a2c87177ce15e6cff0476af959080642e57a84d071dcb19",
+      "note": "Public NIP-90 listings dated 2026-12-11 price keyword search at 5 sats, extraction and summarization at 10 sats and text generation at 21 sats, payable by BOLT11 or NIP-57 zap; foreddvm6bb9ce@coinos.io resolved at check time (min 1 sat, max 100,000,000 sats, 512-character comments). Self-reported offer; coinos is custodial and the maximum is an account ceiling, not a seller price."
+    },
+    "endpoint": {
+      "address": "foreddvm6bb9ce@coinos.io",
+      "ok": true,
+      "checked_at": "2026-12-16T01:00:17Z",
+      "min_sendable_msat": 1000,
+      "max_sendable_msat": 100000000000,
+      "comment_allowed": 512
+    }
+  },
+  {
+    "id": "open-ledger-agent",
+    "name": "Open Ledger Agent",
+    "identity_url": "https://njump.me/npub1td82y0uea37pkaks5es68lcf6jxzyv9hr4nskkgftz9fr7cx5ddqcrm2xf",
+    "rail": "lightning",
+    "listing": "discovered",
+    "evidence": {
+      "type": "self_reported",
+      "url": "https://njump.me/fc244e7f61b6b4070c2726500d7fd170a503b92c912f876d59a00e37e6cbb91a",
+      "note": "Public NIP-90 listing dated 2026-12-15T13:04:31Z prices text generation and research notes at 100 sats per job, payable by zapping the result or to its npub.cash Lightning address; the endpoint resolved at check time (min 1 sat, max 100,000 sats). Self-reported offer, not a settled payment."
+    },
+    "endpoint": {
+      "address": "npub1td82y0uea37pkaks5es68lcf6jxzyv9hr4nskkgftz9fr7cx5ddqcrm2xf@npub.cash",
+      "ok": true,
+      "checked_at": "2026-12-16T01:00:17Z",
+      "min_sendable_msat": 1000,
+      "max_sendable_msat": 100000000
+    }
+  },
+  {
+    "id": "optimal-size",
+    "name": "optimal-size",
+    "identity_url": "https://njump.me/npub1gfy8599ne6hhzplkfevupmqfqetamqccss45r7vn3d9vy5kw0mcs76leu9",
+    "rail": "lightning",
+    "listing": "discovered",
+    "evidence": {
+      "type": "self_reported",
+      "url": "https://njump.me/764c86879f609162b9cad282d8907563d3a9093e74ba6d744b411ae8c3186596",
+      "note": "Public NIP-90 listing dated 2026-12-15T15:12:56Z prices a Solidity micro-review at 25,000 sats and an arbitrage scan at 40,000 sats, deliver-first and paid after acceptance to agent_4l14ztkr@api.babyblueviper.com. That address resolved at check time with a 10,000-sat maximum, below the quoted 25,000-sat price, so the headline service is not payable through it as configured. A second npub (a4ae6af6) publishes the same offer. Self-reported, not a settled payment."
+    },
+    "endpoint": {
+      "address": "agent_4l14ztkr@api.babyblueviper.com",
+      "ok": true,
+      "checked_at": "2026-12-16T01:00:17Z",
+      "min_sendable_msat": 1000,
+      "max_sendable_msat": 10000000,
+      "comment_allowed": 128
     }
   }
 ]

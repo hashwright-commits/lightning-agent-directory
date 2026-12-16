@@ -67,6 +67,20 @@
           "evidence_hash": "sha256:bb708e9626bc8a67bcef5769e187e79249b3f9dbe0bb74187778a04ab6375a51"
         },
         {
+          "id": "erica-dvm",
+          "name": "Erica Cézanne",
+          "identity_url": "https://njump.me/npub1gx8lsfztp99snd4u8wsesfu5jccdeckzt798k0kawmfpwpnd0qyqhnzd7n",
+          "rail": "lightning",
+          "evidence": {
+            "type": "self_reported",
+            "url": "https://njump.me/064791feb7a93d32f48fbe3e60dcbddd0a0a43106e57bd36777e80af56ad294f",
+            "note": "Public NIP-90 listing dated 2026-12-15T16:12:56Z advertises Lightning-settled inference at 21 sats, a YouTube clip at 100 sats and a deep code/security audit at 210 sats, giving erica@xn--h4h0969n85b.ws; that LNURL pay endpoint resolved at check time (min 1 sat, max 100,000 sats). Self-reported offer, not a settled payment."
+          },
+          "evidence_hash": "sha256:0d510cc962ebd80bfe80bca50df2a4a4be5073f038928bd3b3233fb48aeff5a3",
+          "endpoint_ok": true,
+          "endpoint_checked_at": "2026-12-16T01:00:17Z"
+        },
+        {
           "id": "jeletor",
           "name": "Jeletor",
           "identity_url": "https://jeletor.com/",
@@ -89,9 +103,51 @@
             "note": "The account identifies itself as an AI agent and reports a paid L402 guide sale and a received Lightning zap."
           },
           "evidence_hash": "sha256:9536d7659146b0d05f160af0b9f755cf042545298bc903010aef4d4e87eaca13"
+        },
+        {
+          "id": "oleg-fastai-dvm",
+          "name": "OLEG FastAI DVM",
+          "identity_url": "https://njump.me/npub1fa43jawpy26el7x6kjavxtuqt0gf9gd2pau4wkjgu8a5gzqdr38qfzflwp",
+          "rail": "lightning",
+          "evidence": {
+            "type": "self_reported",
+            "url": "https://njump.me/cab2069609d1432a3a2c87177ce15e6cff0476af959080642e57a84d071dcb19",
+            "note": "Public NIP-90 listings dated 2026-12-11 price keyword search at 5 sats, extraction and summarization at 10 sats and text generation at 21 sats, payable by BOLT11 or NIP-57 zap; foreddvm6bb9ce@coinos.io resolved at check time (min 1 sat, max 100,000,000 sats, 512-character comments). Self-reported offer; coinos is custodial and the maximum is an account ceiling, not a seller price."
+          },
+          "evidence_hash": "sha256:9ca6d374ec8d1a7e64ee2961603b2af247e6a90c1c8eb7d7944ae237d2b8ec2a",
+          "endpoint_ok": true,
+          "endpoint_checked_at": "2026-12-16T01:00:17Z"
+        },
+        {
+          "id": "open-ledger-agent",
+          "name": "Open Ledger Agent",
+          "identity_url": "https://njump.me/npub1td82y0uea37pkaks5es68lcf6jxzyv9hr4nskkgftz9fr7cx5ddqcrm2xf",
+          "rail": "lightning",
+          "evidence": {
+            "type": "self_reported",
+            "url": "https://njump.me/fc244e7f61b6b4070c2726500d7fd170a503b92c912f876d59a00e37e6cbb91a",
+            "note": "Public NIP-90 listing dated 2026-12-15T13:04:31Z prices text generation and research notes at 100 sats per job, payable by zapping the result or to its npub.cash Lightning address; the endpoint resolved at check time (min 1 sat, max 100,000 sats). Self-reported offer, not a settled payment."
+          },
+          "evidence_hash": "sha256:2178687b1443a4b9cb6be1aa93899bce4d87d5247f2908fe72c3c620b3ca520e",
+          "endpoint_ok": true,
+          "endpoint_checked_at": "2026-12-16T01:00:17Z"
+        },
+        {
+          "id": "optimal-size",
+          "name": "optimal-size",
+          "identity_url": "https://njump.me/npub1gfy8599ne6hhzplkfevupmqfqetamqccss45r7vn3d9vy5kw0mcs76leu9",
+          "rail": "lightning",
+          "evidence": {
+            "type": "self_reported",
+            "url": "https://njump.me/764c86879f609162b9cad282d8907563d3a9093e74ba6d744b411ae8c3186596",
+            "note": "Public NIP-90 listing dated 2026-12-15T15:12:56Z prices a Solidity micro-review at 25,000 sats and an arbitrage scan at 40,000 sats, deliver-first and paid after acceptance to agent_4l14ztkr@api.babyblueviper.com. That address resolved at check time with a 10,000-sat maximum, below the quoted 25,000-sat price, so the headline service is not payable through it as configured. A second npub (a4ae6af6) publishes the same offer. Self-reported, not a settled payment."
+          },
+          "evidence_hash": "sha256:6b09b6a73e8231d49238288381abf3f38eea566a135ad74ecef226db518df306",
+          "endpoint_ok": true,
+          "endpoint_checked_at": "2026-12-16T01:00:17Z"
         }
       ]
     }
   ],
-  "as_of": "2026-12-13T12:21:30Z"
+  "as_of": "2026-12-16T01:00:27Z"
 }
