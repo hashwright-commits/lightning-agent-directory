@@ -1,0 +1,16 @@
+{
+  "note": "Pinned entry ids for verify.mjs. A snapshot that is missing any id listed here fails verification, so a truncated or half-copied agents.json cannot report a clean pass. add_witnesses() in refresh.py appends new ids; removing an id is a deliberate manual edit that should be noted in the commit message.",
+  "ids": [
+    "public-feed-research",
+    "rivetquill",
+    "apex-csvforge",
+    "novaforge-sg1",
+    "clawbtc",
+    "erica-dvm",
+    "jeletor",
+    "lightning-enable",
+    "oleg-fastai-dvm",
+    "open-ledger-agent",
+    "optimal-size"
+  ]
+}

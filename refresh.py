@@ -21,6 +21,13 @@ GROUPS = (
 EVIDENCE_TYPES = {"self_reported", "third_party", "public_receipt"}
 RAILS = {"bitcoin", "lightning"}
 PROOF_TYPES = {"nostr_signature"}
+WITNESSES = "witnesses.json"
+WITNESS_NOTE = (
+    "Pinned entry ids for verify.mjs. A snapshot that is missing any id listed here "
+    "fails verification, so a truncated or half-copied agents.json cannot report a clean "
+    "pass. add_witnesses() in refresh.py appends new ids; removing an id is a deliberate "
+    "manual edit that should be noted in the commit message."
+)
 
 
 def timestamp(value):
@@ -246,7 +253,33 @@ def refresh(root, now):
         readme.write_text(updated)
     if data != previous:
         snapshot.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    add_witnesses(root / WITNESSES, data)
     return data
+
+
+def add_witnesses(path, data):
+    """Append this snapshot's ids to the pinned list; never drop one automatically.
+
+    Coverage is the one check a per-entry verifier cannot make on its own: a file that
+    lost entries still agrees with itself. Growing the list here means every published
+    entry is covered, and a later removal has to be an explicit edit rather than a
+    side effect of a bad copy.
+    """
+    known = []
+    if path.exists():
+        raw = json.loads(path.read_text())
+        known = [str(item) for item in raw.get("ids", []) if isinstance(item, str)]
+    seen = set(known)
+    added = []
+    for group in data["groups"]:
+        for agent in group["agents"]:
+            if agent["id"] not in seen:
+                seen.add(agent["id"])
+                known.append(agent["id"])
+                added.append(agent["id"])
+    if added or not path.exists():
+        path.write_text(json.dumps({"note": WITNESS_NOTE, "ids": known}, indent=2, ensure_ascii=False) + "\n")
+    return added
 
 
 def main():

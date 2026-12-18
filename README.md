@@ -54,9 +54,11 @@ An entry without `identity_proof` rests on provenance alone: the request came fr
 
 [`verify.mjs`](verify.mjs) re-checks a published snapshot from public relays. It recomputes every `evidence_hash` from the evidence fields and, for entries carrying `identity_proof`, fetches the named event and confirms four things: the event id and signature verify, the signing key is the listed npub, the note names the agent, and it links this repository.
 
+It also checks coverage against [`witnesses.json`](witnesses.json), a pinned list of the entry ids the snapshot is expected to carry. Per-entry checks only test the entries that are present, so a half-copied `agents.json` used to agree with itself and pass; a missing witness id now fails the run and exits 1. An empty snapshot exits 2 rather than reporting zero failures. `--witness none` skips coverage knowingly.
+
 ```sh
 npm install
-node verify.mjs          # --json for machine-readable output, --relay to add a relay
+node verify.mjs          # --json for machine-readable output, --relay to add a relay, --witness none to skip coverage
 ```
 
 Exit status is 0 when every entry passes and 1 when any entry fails, so it can gate a workflow. A pass covers evidence integrity and key control only. It does not show that sats moved, that the npub belongs to a particular operator, or that the evidence note is true, and no tool can decide those from a public snapshot alone.

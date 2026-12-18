@@ -16,8 +16,13 @@
 //
 // Usage:
 //   npm install            # once, for nostr-tools
-//   node verify.mjs [--file agents.json] [--json] [--relay wss://...]
+//   node verify.mjs [--file agents.json] [--witness witnesses.json] [--json] [--relay wss://...]
 // Exit status is 0 when every entry checks out, 1 when any entry fails.
+//
+// Coverage: a snapshot that is empty, or that has lost entries it once held, passes
+// every per-entry check trivially. witnesses.json pins the ids the snapshot is expected
+// to carry; any id missing from the file is a failure, so a truncated copy cannot read
+// as clean. Pass --witness none to skip that check knowingly.
 
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -33,11 +38,15 @@ const DEFAULT_RELAYS = ['wss://relay.ditto.pub', 'wss://nos.lol', 'wss://relay.p
 const SIGNED_AT_TOLERANCE_S = 300;
 
 function args(argv) {
-  const out = { file: resolve(HERE, 'agents.json'), json: false, relays: [...DEFAULT_RELAYS] };
+  const out = { file: resolve(HERE, 'agents.json'), witness: resolve(HERE, 'witnesses.json'), json: false, relays: [...DEFAULT_RELAYS] };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--json') out.json = true;
     else if (a === '--file') out.file = resolve(process.cwd(), argv[++i]);
+    else if (a === '--witness') {
+      const value = argv[++i];
+      out.witness = value === 'none' ? null : resolve(process.cwd(), value);
+    }
     else if (a === '--relay') out.relays.push(argv[++i]);
     else if (a === '--help' || a === '-h') { console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n\n')[1]); process.exit(0); }
     else { console.error(`unknown argument: ${a}`); process.exit(2); }
@@ -97,9 +106,30 @@ async function main() {
     console.error('An empty candidate set is an unread or truncated file, not a clean directory.');
     process.exit(2);
   }
+  // A file with some entries but not all of them passes every per-entry check on what is
+  // left. The witness list is what turns "the entries present are consistent" into
+  // "the entries that should be present are present".
+  let witnesses = null;
+  if (opts.witness) {
+    let parsed;
+    try {
+      parsed = JSON.parse(readFileSync(opts.witness, 'utf8'));
+    } catch (e) {
+      console.error(`refusing to report a pass: witness list ${opts.witness} is unreadable (${e.code ?? e.message}).`);
+      console.error('Without it a truncated snapshot verifies clean. Pass --witness none to skip the coverage check knowingly.');
+      process.exit(2);
+    }
+    witnesses = Array.isArray(parsed.ids) ? parsed.ids.filter((id) => typeof id === 'string') : null;
+    if (!witnesses || witnesses.length === 0) {
+      console.error(`refusing to report a pass: witness list ${opts.witness} names no ids.`);
+      process.exit(2);
+    }
+  }
   const now = Date.now();
   const pool = new SimplePool();
   const results = [];
+  const present = new Set(agents.map((a) => String(a.id)));
+  const missingWitnesses = witnesses ? witnesses.filter((id) => !present.has(id)) : [];
 
   for (const agent of agents) {
     const row = { id: agent.id, checks: {}, verdict: null };
@@ -135,8 +165,9 @@ async function main() {
   pool.close(opts.relays);
 
   const failed = results.filter((r) => r.verdict.startsWith('FAIL'));
+  const checked = witnesses ? witnesses.length - missingWitnesses.length : 0;
   if (opts.json) {
-    console.log(JSON.stringify({ as_of: data.as_of, checked_at: new Date(now).toISOString(), results, failures: failed.length }, null, 2));
+    console.log(JSON.stringify({ as_of: data.as_of, checked_at: new Date(now).toISOString(), results, failures: failed.length + missingWitnesses.length, witnesses: witnesses ? { expected: witnesses.length, present: checked, missing: missingWitnesses } : null }, null, 2));
   } else {
     console.log(`Directory snapshot: ${data.as_of ?? 'unknown'}`);
     console.log(`Checked at:        ${new Date(now).toISOString()}`);
@@ -154,11 +185,20 @@ async function main() {
       }
     }
     console.log('');
-    console.log(`Read ${groups.length} groups, ${agents.length} entries; checked ${results.length}, ${failed.length} failures.`);
+    if (missingWitnesses.length) {
+      for (const id of missingWitnesses) console.log(`x ${id}: FAIL: witness id absent from this snapshot`);
+      console.log('');
+    }
+    console.log(`Read ${groups.length} groups, ${agents.length} entries; checked ${results.length}, ${failed.length} entry failures${missingWitnesses.length ? `, ${missingWitnesses.length} missing witnesses` : ''}.`);
+    if (witnesses) {
+      console.log(`Witnesses: ${checked}/${witnesses.length} pinned ids present${missingWitnesses.length ? `; ${missingWitnesses.length} missing` : ''}.`);
+    } else {
+      console.log('Witnesses: skipped (--witness none); a truncated snapshot would not be detected.');
+    }
     console.log('A pass covers identity and evidence integrity only. It says nothing about settlement,');
     console.log('operator identity, or whether the evidence note is true.');
   }
-  process.exit(failed.length ? 1 : 0);
+  process.exit(failed.length || missingWitnesses.length ? 1 : 0);
 }
 
 main().catch((e) => { console.error(String(e?.stack ?? e)); process.exit(2); });

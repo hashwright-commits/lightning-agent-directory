@@ -4,7 +4,7 @@ import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from refresh import directory, refresh, utc_string
+from refresh import add_witnesses, directory, refresh, utc_string
 
 
 NOW = datetime(2026, 12, 10, 22, tzinfo=UTC)
@@ -73,6 +73,34 @@ class DirectoryTest(unittest.TestCase):
             self.assertNotEqual(first["as_of"], third["as_of"])
             self.assertEqual(third["groups"][1]["agents"][0]["id"], "recent")
             self.assertTrue(readme.read_text().endswith("Outside the directory.\n"))
+
+    def test_witnesses_grow_and_never_shrink_on_refresh(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            readme = root / "README.md"
+            readme.write_text("# Test\n\n<!-- directory:begin -->\n<!-- directory:end -->\n\nOutside.\n")
+            (root / "records.json").write_text(json.dumps([record("one", timedelta(hours=1))]))
+            refresh(root, NOW)
+            pinned = json.loads((root / "witnesses.json").read_text())["ids"]
+            self.assertEqual(pinned, ["one"])
+
+            (root / "records.json").write_text(
+                json.dumps([record("one", timedelta(hours=1)), record("two", timedelta(hours=2))])
+            )
+            refresh(root, NOW)
+            self.assertEqual(json.loads((root / "witnesses.json").read_text())["ids"], ["one", "two"])
+
+            # Dropping a record from the input must not silently drop its witness: a bad
+            # copy of agents.json would otherwise also shrink the list that catches it.
+            (root / "records.json").write_text(json.dumps([record("one", timedelta(hours=1))]))
+            refresh(root, NOW)
+            self.assertEqual(json.loads((root / "witnesses.json").read_text())["ids"], ["one", "two"])
+
+            added = add_witnesses(root / "witnesses.json", directory([record("three")], NOW))
+            self.assertEqual(added, ["three"])
+            self.assertEqual(
+                json.loads((root / "witnesses.json").read_text())["ids"], ["one", "two", "three"]
+            )
 
     def test_entries_carry_lifecycle_and_evidence_hash(self):
         row = record("recent", timedelta(hours=1))
