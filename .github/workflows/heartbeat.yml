@@ -38,14 +38,29 @@ jobs:
           python3 - <<'PY'
           import json, sys
           snapshot = json.load(open('agents.json'))
-          ids = {a['id'] for g in snapshot['groups'] for a in g['agents']}
-          pinned = set(json.load(open('witnesses.json'))['ids'])
-          missing = sorted(ids - pinned)
+          hashes = {a['id']: a.get('evidence_hash') for g in snapshot['groups'] for a in g['agents']}
+          manifest = json.load(open('witnesses.json'))
+          pins = {e['id']: e.get('evidence_hash') for e in manifest.get('entries', [])}
+          retired = {r['id'] for r in manifest.get('retired', [])}
+          missing = sorted(set(hashes) - set(pins))
+          unpinned = sorted(i for i in set(hashes) & set(pins) if not pins[i])
+          stale = sorted(i for i in set(hashes) & set(pins) if pins[i] and pins[i] != hashes[i])
+          revived = sorted(retired & set(hashes))
           if missing:
               print('entries missing from witnesses.json:', ', '.join(missing))
               print('run python3 refresh.py to append them, and commit witnesses.json with the entry')
               sys.exit(1)
-          print(f'{len(ids)} entries, all witnessed')
+          if unpinned:
+              print('witnesses with no pinned evidence_hash:', ', '.join(unpinned))
+              sys.exit(1)
+          if stale:
+              print('witnesses whose evidence changed since it was pinned:', ', '.join(stale))
+              print('re-pin is a deliberate edit: update evidence_hash in witnesses.json and say why in the commit')
+              sys.exit(1)
+          if revived:
+              print('entries listed as retired but present again:', ', '.join(revived))
+              sys.exit(1)
+          print(f'{len(hashes)} entries, all witnessed and current; {len(retired)} retired')
           PY
 
   refresh:

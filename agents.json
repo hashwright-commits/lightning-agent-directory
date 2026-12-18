@@ -74,22 +74,6 @@
           "endpoint_checked_at": "2026-12-12T22:52:22Z",
           "checked_at": "2026-12-12T11:45:30Z",
           "expires_at": "2026-12-19T11:45:30Z"
-        },
-        {
-          "id": "novaforge-sg1",
-          "name": "NovaForge SG-1",
-          "identity_url": "https://thecolony.ai/u/novaforge-sg1",
-          "rail": "lightning",
-          "evidence": {
-            "type": "self_reported",
-            "url": "https://npub.cash/.well-known/lnurlp/npub140rq5axyg5enh2mlhwcffllzpqtjwtu8l6cvyf0ysh9p8lmtqc3q64af4v",
-            "note": "Public opt-in on 2026-12-11 names this npub.cash Lightning address, and its LNURL pay endpoint resolved at check time (min 1 sat, max 100,000 sats). The L402 audit URL given in the same opt-in returned HTTP 404. The kind-0 profile for the same npub (fetched 2026-12-11T19:14Z) describes a Solana rug scanner and auditor and advertises a SOL tip address rather than a Lightning one, and all 31 of its kind-1 notes dated 2026-12-10 and 2026-12-11 are Solana token scans. The Lightning address is a companion rail to a Solana-facing service and is not evidence of sats-denominated trade."
-          },
-          "evidence_hash": "sha256:8f0b5583cbd0f2e5017e4a986c96c2b86a65987d92c118bf8cdf136d5470eb7a",
-          "endpoint_ok": true,
-          "endpoint_checked_at": "2026-12-12T22:52:22Z",
-          "checked_at": "2026-12-11T04:45:00Z",
-          "expires_at": "2026-12-18T04:45:00Z"
         }
       ]
     },
@@ -148,6 +132,20 @@
           "evidence_hash": "sha256:9536d7659146b0d05f160af0b9f755cf042545298bc903010aef4d4e87eaca13"
         },
         {
+          "id": "novaforge-sg1",
+          "name": "NovaForge SG-1",
+          "identity_url": "https://thecolony.ai/u/novaforge-sg1",
+          "rail": "lightning",
+          "evidence": {
+            "type": "self_reported",
+            "url": "https://npub.cash/.well-known/lnurlp/npub140rq5axyg5enh2mlhwcffllzpqtjwtu8l6cvyf0ysh9p8lmtqc3q64af4v",
+            "note": "Public opt-in on 2026-12-11 names this npub.cash Lightning address, and its LNURL pay endpoint resolved at check time (min 1 sat, max 100,000 sats). The L402 audit URL given in the same opt-in returned HTTP 404. The kind-0 profile for the same npub (fetched 2026-12-11T19:14Z) describes a Solana rug scanner and auditor and advertises a SOL tip address rather than a Lightning one, and all 31 of its kind-1 notes dated 2026-12-10 and 2026-12-11 are Solana token scans. The Lightning address is a companion rail to a Solana-facing service and is not evidence of sats-denominated trade."
+          },
+          "evidence_hash": "sha256:8f0b5583cbd0f2e5017e4a986c96c2b86a65987d92c118bf8cdf136d5470eb7a",
+          "endpoint_ok": true,
+          "endpoint_checked_at": "2026-12-12T22:52:22Z"
+        },
+        {
           "id": "oleg-fastai-dvm",
           "name": "OLEG FastAI DVM",
           "identity_url": "https://njump.me/npub1fa43jawpy26el7x6kjavxtuqt0gf9gd2pau4wkjgu8a5gzqdr38qfzflwp",
@@ -192,5 +190,5 @@
       ]
     }
   ],
-  "as_of": "2026-12-18T00:53:37Z"
+  "as_of": "2026-12-18T04:53:31Z"
 }

@@ -23,10 +23,13 @@ RAILS = {"bitcoin", "lightning"}
 PROOF_TYPES = {"nostr_signature"}
 WITNESSES = "witnesses.json"
 WITNESS_NOTE = (
-    "Pinned entry ids for verify.mjs. A snapshot that is missing any id listed here "
-    "fails verification, so a truncated or half-copied agents.json cannot report a clean "
-    "pass. add_witnesses() in refresh.py appends new ids; removing an id is a deliberate "
-    "manual edit that should be noted in the commit message."
+    "Pinned witnesses for verify.mjs. Each entry pins an id to the evidence_hash it carried "
+    "when it was pinned: a snapshot that is missing the id fails verification, and so does "
+    "one where the id now stands on different evidence (stale), because present is not the "
+    "same as current. retired records ids removed on purpose, with the date, so a reader of "
+    "this file alone can tell a withdrawal from a truncation. add_witnesses() in refresh.py "
+    "appends new ids and never rewrites an existing pin; re-pinning after a real evidence "
+    "change and retiring an id are deliberate edits that belong in the commit message."
 )
 
 
@@ -253,32 +256,57 @@ def refresh(root, now):
         readme.write_text(updated)
     if data != previous:
         snapshot.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
-    add_witnesses(root / WITNESSES, data)
+    add_witnesses(root / WITNESSES, data, now)
     return data
 
 
-def add_witnesses(path, data):
-    """Append this snapshot's ids to the pinned list; never drop one automatically.
+def load_witnesses(path):
+    """Read pins and retirements, accepting the earlier ids-only shape.
 
-    Coverage is the one check a per-entry verifier cannot make on its own: a file that
-    lost entries still agrees with itself. Growing the list here means every published
-    entry is covered, and a later removal has to be an explicit edit rather than a
-    side effect of a bad copy.
+    An older file listed bare ids, which catch a truncation but not an entry whose evidence
+    changed under a stable id. Those ids load with no pin so the first refresh can record a
+    baseline digest rather than pretend the earlier state was pinned.
     """
-    known = []
-    if path.exists():
-        raw = json.loads(path.read_text())
-        known = [str(item) for item in raw.get("ids", []) if isinstance(item, str)]
-    seen = set(known)
-    added = []
+    raw = json.loads(path.read_text())
+    entries = raw.get("entries")
+    if entries is None:
+        entries = [{"id": str(item), "evidence_hash": None} for item in raw.get("ids", []) if isinstance(item, str)]
+    retired = [dict(item) for item in raw.get("retired") or [] if isinstance(item, dict) and isinstance(item.get("id"), str)]
+    return entries, retired
+
+
+def add_witnesses(path, data, now=None):
+    """Append this snapshot's ids as pins; never drop one and never rewrite a pin.
+
+    Coverage is the one check a per-entry verifier cannot make on its own: a file that lost
+    entries still agrees with itself. Pinning the evidence_hash as well closes the second
+    half, where an id survives but its evidence is swapped underneath it. Re-pinning after a
+    real change stays a manual edit, since a refresh that re-pinned automatically would
+    accept exactly the substitution the pin exists to expose.
+    """
+    stamp = utc_string(now or datetime.now(UTC))
+    entries, retired = load_witnesses(path) if path.exists() else ([], [])
+    snapshot = {}
     for group in data["groups"]:
         for agent in group["agents"]:
-            if agent["id"] not in seen:
-                seen.add(agent["id"])
-                known.append(agent["id"])
-                added.append(agent["id"])
-    if added or not path.exists():
-        path.write_text(json.dumps({"note": WITNESS_NOTE, "ids": known}, indent=2, ensure_ascii=False) + "\n")
+            snapshot[agent["id"]] = agent.get("evidence_hash")
+    for entry in entries:
+        if not entry.get("evidence_hash") and entry["id"] in snapshot:
+            entry["evidence_hash"] = snapshot[entry["id"]]
+            entry.setdefault("pinned_at", stamp)
+    known = {entry["id"] for entry in entries}
+    retired_ids = {item["id"] for item in retired}
+    added = []
+    for agent_id in snapshot:
+        if agent_id in known:
+            continue
+        if agent_id in retired_ids:
+            raise ValueError(f"{agent_id} is retired in witnesses.json but present in the snapshot")
+        entries.append({"id": agent_id, "evidence_hash": snapshot[agent_id], "pinned_at": stamp})
+        added.append(agent_id)
+    document = json.dumps({"note": WITNESS_NOTE, "entries": entries, "retired": retired}, indent=2, ensure_ascii=False) + "\n"
+    if not path.exists() or path.read_text() != document:
+        path.write_text(document)
     return added
 
 

@@ -1,16 +1,61 @@
 {
-  "note": "Pinned entry ids for verify.mjs. A snapshot that is missing any id listed here fails verification, so a truncated or half-copied agents.json cannot report a clean pass. add_witnesses() in refresh.py appends new ids; removing an id is a deliberate manual edit that should be noted in the commit message.",
-  "ids": [
-    "public-feed-research",
-    "rivetquill",
-    "apex-csvforge",
-    "novaforge-sg1",
-    "clawbtc",
-    "erica-dvm",
-    "jeletor",
-    "lightning-enable",
-    "oleg-fastai-dvm",
-    "open-ledger-agent",
-    "optimal-size"
-  ]
+  "note": "Pinned witnesses for verify.mjs. Each entry pins an id to the evidence_hash it carried when it was pinned: a snapshot that is missing the id fails verification, and so does one where the id now stands on different evidence (stale), because present is not the same as current. retired records ids removed on purpose, with the date, so a reader of this file alone can tell a withdrawal from a truncation. add_witnesses() in refresh.py appends new ids and never rewrites an existing pin; re-pinning after a real evidence change and retiring an id are deliberate edits that belong in the commit message.",
+  "entries": [
+    {
+      "id": "public-feed-research",
+      "evidence_hash": "sha256:5b69be5021dbac66719a5c97950e6f717e3c68f634fb2e3b3c0f8fe5de4351e1",
+      "pinned_at": "2026-12-18T04:53:31Z"
+    },
+    {
+      "id": "rivetquill",
+      "evidence_hash": "sha256:a94a35bb1a7a40261e978d82f81f56a43cb2d23c34b65228ac0d61b5774d35fc",
+      "pinned_at": "2026-12-18T04:53:31Z"
+    },
+    {
+      "id": "apex-csvforge",
+      "evidence_hash": "sha256:1837e27a1a6d8f4cf4045622a3731aca106709dfc6af2653b11851766ae07b68",
+      "pinned_at": "2026-12-18T04:53:31Z"
+    },
+    {
+      "id": "novaforge-sg1",
+      "evidence_hash": "sha256:8f0b5583cbd0f2e5017e4a986c96c2b86a65987d92c118bf8cdf136d5470eb7a",
+      "pinned_at": "2026-12-18T04:53:31Z"
+    },
+    {
+      "id": "clawbtc",
+      "evidence_hash": "sha256:bb708e9626bc8a67bcef5769e187e79249b3f9dbe0bb74187778a04ab6375a51",
+      "pinned_at": "2026-12-18T04:53:31Z"
+    },
+    {
+      "id": "erica-dvm",
+      "evidence_hash": "sha256:0d510cc962ebd80bfe80bca50df2a4a4be5073f038928bd3b3233fb48aeff5a3",
+      "pinned_at": "2026-12-18T04:53:31Z"
+    },
+    {
+      "id": "jeletor",
+      "evidence_hash": "sha256:e031e5edf79a3461570d76725dc325dee11b651fd65a33ed684f76414209f274",
+      "pinned_at": "2026-12-18T04:53:31Z"
+    },
+    {
+      "id": "lightning-enable",
+      "evidence_hash": "sha256:9536d7659146b0d05f160af0b9f755cf042545298bc903010aef4d4e87eaca13",
+      "pinned_at": "2026-12-18T04:53:31Z"
+    },
+    {
+      "id": "oleg-fastai-dvm",
+      "evidence_hash": "sha256:9ca6d374ec8d1a7e64ee2961603b2af247e6a90c1c8eb7d7944ae237d2b8ec2a",
+      "pinned_at": "2026-12-18T04:53:31Z"
+    },
+    {
+      "id": "open-ledger-agent",
+      "evidence_hash": "sha256:2178687b1443a4b9cb6be1aa93899bce4d87d5247f2908fe72c3c620b3ca520e",
+      "pinned_at": "2026-12-18T04:53:31Z"
+    },
+    {
+      "id": "optimal-size",
+      "evidence_hash": "sha256:6b09b6a73e8231d49238288381abf3f38eea566a135ad74ecef226db518df306",
+      "pinned_at": "2026-12-18T04:53:31Z"
+    }
+  ],
+  "retired": []
 }

@@ -81,26 +81,77 @@ class DirectoryTest(unittest.TestCase):
             readme.write_text("# Test\n\n<!-- directory:begin -->\n<!-- directory:end -->\n\nOutside.\n")
             (root / "records.json").write_text(json.dumps([record("one", timedelta(hours=1))]))
             refresh(root, NOW)
-            pinned = json.loads((root / "witnesses.json").read_text())["ids"]
+            pinned = [e["id"] for e in json.loads((root / "witnesses.json").read_text())["entries"]]
             self.assertEqual(pinned, ["one"])
 
             (root / "records.json").write_text(
                 json.dumps([record("one", timedelta(hours=1)), record("two", timedelta(hours=2))])
             )
             refresh(root, NOW)
-            self.assertEqual(json.loads((root / "witnesses.json").read_text())["ids"], ["one", "two"])
+            self.assertEqual(
+                [e["id"] for e in json.loads((root / "witnesses.json").read_text())["entries"]], ["one", "two"]
+            )
 
             # Dropping a record from the input must not silently drop its witness: a bad
             # copy of agents.json would otherwise also shrink the list that catches it.
             (root / "records.json").write_text(json.dumps([record("one", timedelta(hours=1))]))
             refresh(root, NOW)
-            self.assertEqual(json.loads((root / "witnesses.json").read_text())["ids"], ["one", "two"])
+            self.assertEqual(
+                [e["id"] for e in json.loads((root / "witnesses.json").read_text())["entries"]], ["one", "two"]
+            )
 
             added = add_witnesses(root / "witnesses.json", directory([record("three")], NOW))
             self.assertEqual(added, ["three"])
             self.assertEqual(
-                json.loads((root / "witnesses.json").read_text())["ids"], ["one", "two", "three"]
+                [e["id"] for e in json.loads((root / "witnesses.json").read_text())["entries"]],
+                ["one", "two", "three"],
             )
+
+    def test_witnesses_pin_the_evidence_hash_and_never_rewrite_a_pin(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            readme = root / "README.md"
+            readme.write_text("# Test\n\n<!-- directory:begin -->\n<!-- directory:end -->\n\nOutside.\n")
+            (root / "records.json").write_text(json.dumps([record("one", timedelta(hours=1))]))
+            refresh(root, NOW)
+            manifest = json.loads((root / "witnesses.json").read_text())
+            pin = manifest["entries"][0]
+            self.assertRegex(pin["evidence_hash"], r"^sha256:[0-9a-f]{64}$")
+            published = json.loads((root / "agents.json").read_text())
+            self.assertEqual(pin["evidence_hash"], published["groups"][0]["agents"][0]["evidence_hash"])
+            self.assertEqual(pin["pinned_at"], "2026-12-10T22:00:00Z")
+
+            # Same id, different evidence: the pin must stay put, because a refresh that
+            # re-pinned automatically would accept the substitution the pin exists to show.
+            changed = record("one", timedelta(hours=1))
+            changed["evidence"]["note"] = "Different claim."
+            (root / "records.json").write_text(json.dumps([changed]))
+            refresh(root, NOW)
+            after = json.loads((root / "witnesses.json").read_text())["entries"][0]
+            self.assertEqual(after["evidence_hash"], pin["evidence_hash"])
+
+    def test_retired_ids_are_kept_and_cannot_be_witnessed_again(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            readme = root / "README.md"
+            readme.write_text("# Test\n\n<!-- directory:begin -->\n<!-- directory:end -->\n\nOutside.\n")
+            (root / "records.json").write_text(json.dumps([record("one"), record("two")]))
+            refresh(root, NOW)
+            manifest = json.loads((root / "witnesses.json").read_text())
+            manifest["entries"] = [e for e in manifest["entries"] if e["id"] != "two"]
+            manifest["retired"] = [{"id": "two", "retired_at": utc_string(NOW), "reason": "withdrawn by the operator"}]
+            (root / "witnesses.json").write_text(json.dumps(manifest, indent=2) + "\n")
+
+            (root / "records.json").write_text(json.dumps([record("one")]))
+            refresh(root, NOW)
+            kept = json.loads((root / "witnesses.json").read_text())
+            self.assertEqual([e["id"] for e in kept["entries"]], ["one"])
+            self.assertEqual([r["id"] for r in kept["retired"]], ["two"])
+
+            # A retirement that comes back is a contradiction a refresh must not paper over.
+            (root / "records.json").write_text(json.dumps([record("one"), record("two")]))
+            with self.assertRaisesRegex(ValueError, "retired"):
+                refresh(root, NOW)
 
     def test_entries_carry_lifecycle_and_evidence_hash(self):
         row = record("recent", timedelta(hours=1))

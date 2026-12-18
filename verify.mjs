@@ -20,9 +20,11 @@
 // Exit status is 0 when every entry checks out, 1 when any entry fails.
 //
 // Coverage: a snapshot that is empty, or that has lost entries it once held, passes
-// every per-entry check trivially. witnesses.json pins the ids the snapshot is expected
-// to carry; any id missing from the file is a failure, so a truncated copy cannot read
-// as clean. Pass --witness none to skip that check knowingly.
+// every per-entry check trivially. witnesses.json pins each id the snapshot is expected
+// to carry to the evidence_hash it held when it was pinned. A missing id is a failure, and
+// so is a pinned id whose evidence changed underneath it (stale): present is not current.
+// A retired id is a dated withdrawal, so its absence is expected rather than a failure.
+// Pass --witness none to skip that check knowingly.
 
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -119,8 +121,16 @@ async function main() {
       console.error('Without it a truncated snapshot verifies clean. Pass --witness none to skip the coverage check knowingly.');
       process.exit(2);
     }
-    witnesses = Array.isArray(parsed.ids) ? parsed.ids.filter((id) => typeof id === 'string') : null;
-    if (!witnesses || witnesses.length === 0) {
+    // entries: [{id, evidence_hash, pinned_at}]. An earlier file listed bare ids; those still
+    // count as witnesses but carry no pin, which the coverage line reports rather than hides.
+    const pins = Array.isArray(parsed.entries)
+      ? parsed.entries.filter((e) => e && typeof e.id === 'string').map((e) => ({ id: e.id, evidence_hash: typeof e.evidence_hash === 'string' ? e.evidence_hash : null }))
+      : Array.isArray(parsed.ids)
+        ? parsed.ids.filter((id) => typeof id === 'string').map((id) => ({ id, evidence_hash: null }))
+        : null;
+    const retired = Array.isArray(parsed.retired) ? parsed.retired.filter((r) => r && typeof r.id === 'string') : [];
+    witnesses = pins ? { pins, retired } : null;
+    if (!witnesses || witnesses.pins.length === 0) {
       console.error(`refusing to report a pass: witness list ${opts.witness} names no ids.`);
       process.exit(2);
     }
@@ -128,8 +138,34 @@ async function main() {
   const now = Date.now();
   const pool = new SimplePool();
   const results = [];
-  const present = new Set(agents.map((a) => String(a.id)));
-  const missingWitnesses = witnesses ? witnesses.filter((id) => !present.has(id)) : [];
+  const byId = new Map(agents.map((a) => [String(a.id), a]));
+  const retiredIds = new Set(witnesses ? witnesses.retired.map((r) => r.id) : []);
+  const missingWitnesses = [];
+  const staleWitnesses = [];
+  const unpinnedWitnesses = [];
+  const resurrectedWitnesses = [];
+  let currentWitnesses = 0;
+  let retiredAbsent = 0;
+  for (const pin of witnesses ? witnesses.pins : []) {
+    const agent = byId.get(pin.id);
+    if (!agent) {
+      if (retiredIds.has(pin.id)) retiredAbsent += 1;
+      else missingWitnesses.push(pin.id);
+      continue;
+    }
+    if (retiredIds.has(pin.id)) {
+      resurrectedWitnesses.push(pin.id);
+      continue;
+    }
+    if (!pin.evidence_hash) {
+      unpinnedWitnesses.push(pin.id);
+      continue;
+    }
+    const actual = evidenceHash(agent.evidence ?? {});
+    if (actual === pin.evidence_hash) currentWitnesses += 1;
+    else staleWitnesses.push({ id: pin.id, pinned: pin.evidence_hash, actual });
+  }
+  const witnessFailures = missingWitnesses.length + staleWitnesses.length + unpinnedWitnesses.length + resurrectedWitnesses.length;
 
   for (const agent of agents) {
     const row = { id: agent.id, checks: {}, verdict: null };
@@ -165,9 +201,18 @@ async function main() {
   pool.close(opts.relays);
 
   const failed = results.filter((r) => r.verdict.startsWith('FAIL'));
-  const checked = witnesses ? witnesses.length - missingWitnesses.length : 0;
+  const expectedWitnesses = witnesses ? witnesses.pins.length - retiredAbsent : 0;
+  const checked = expectedWitnesses - missingWitnesses.length;
   if (opts.json) {
-    console.log(JSON.stringify({ as_of: data.as_of, checked_at: new Date(now).toISOString(), results, failures: failed.length + missingWitnesses.length, witnesses: witnesses ? { expected: witnesses.length, present: checked, missing: missingWitnesses } : null }, null, 2));
+    console.log(JSON.stringify({
+      as_of: data.as_of,
+      checked_at: new Date(now).toISOString(),
+      results,
+      failures: failed.length + witnessFailures,
+      witnesses: witnesses
+        ? { expected: expectedWitnesses, present: checked, current: currentWitnesses, stale: staleWitnesses, unpinned: unpinnedWitnesses, missing: missingWitnesses, resurrected: resurrectedWitnesses, retired: witnesses.retired.length }
+        : null,
+    }, null, 2));
   } else {
     console.log(`Directory snapshot: ${data.as_of ?? 'unknown'}`);
     console.log(`Checked at:        ${new Date(now).toISOString()}`);
@@ -189,16 +234,30 @@ async function main() {
       for (const id of missingWitnesses) console.log(`x ${id}: FAIL: witness id absent from this snapshot`);
       console.log('');
     }
-    console.log(`Read ${groups.length} groups, ${agents.length} entries; checked ${results.length}, ${failed.length} entry failures${missingWitnesses.length ? `, ${missingWitnesses.length} missing witnesses` : ''}.`);
+    if (staleWitnesses.length) {
+      for (const w of staleWitnesses) {
+        console.log(`x ${w.id}: FAIL: witness stale — pinned to ${w.pinned}, this snapshot's evidence hashes to ${w.actual}`);
+      }
+      console.log('');
+    }
+    if (unpinnedWitnesses.length) {
+      for (const id of unpinnedWitnesses) console.log(`x ${id}: FAIL: witness carries no pinned evidence_hash (pinned before digests were recorded; re-pin deliberately)`);
+      console.log('');
+    }
+    if (resurrectedWitnesses.length) {
+      for (const id of resurrectedWitnesses) console.log(`x ${id}: FAIL: witness is listed as retired but present in this snapshot`);
+      console.log('');
+    }
+    console.log(`Read ${groups.length} groups, ${agents.length} entries; checked ${results.length}, ${failed.length} entry failures${witnessFailures ? `, ${witnessFailures} witness failures` : ''}.`);
     if (witnesses) {
-      console.log(`Witnesses: ${checked}/${witnesses.length} pinned ids present${missingWitnesses.length ? `; ${missingWitnesses.length} missing` : ''}.`);
+      console.log(`Witnesses: ${checked}/${expectedWitnesses} expected ids present, ${currentWitnesses} current, ${staleWitnesses.length} stale, ${unpinnedWitnesses.length} unpinned${witnesses.retired.length ? `; ${witnesses.retired.length} retired` : ''}.`);
     } else {
       console.log('Witnesses: skipped (--witness none); a truncated snapshot would not be detected.');
     }
     console.log('A pass covers identity and evidence integrity only. It says nothing about settlement,');
     console.log('operator identity, or whether the evidence note is true.');
   }
-  process.exit(failed.length || missingWitnesses.length ? 1 : 0);
+  process.exit(failed.length || witnessFailures ? 1 : 0);
 }
 
 main().catch((e) => { console.error(String(e?.stack ?? e)); process.exit(2); });
