@@ -56,6 +56,8 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = 'github.com/hashwright-commits/lightning-agent-directory';
 const DEFAULT_RELAYS = ['wss://relay.ditto.pub', 'wss://nos.lol', 'wss://relay.primal.net'];
 const SIGNED_AT_TOLERANCE_S = 300;
+// Both the check and the printed rule read this, so the kind is stated once.
+const IDENTITY_KIND = 1;
 // The one digest spec this verifier implements, by its versioned name. The descriptive fields
 // in digest_spec explain the id; they do not select it, because prose cannot be checked and a
 // manifest that changed its encoding without changing its name would read as agreement.
@@ -64,13 +66,16 @@ const SUPPORTED_SPEC_ID = 'sha256/canonical-json/v1';
 // label a reader has to trust; the parameters are the part that can be checked against the
 // output and against a second implementation. Bump RULES_ID only when a parameter changes,
 // and treat an old id as a different question rather than a pass.
+// Every parameter below is interpolated from the constant the check uses, never retyped: a
+// printed copy drifts the first time someone edits the tolerance, and the print is the half a
+// reader compares against the output.
 const RULES_ID = 'verdict/v1';
 const RULES = [
-  'identity event kind 1, signed by the listed npub',
+  `identity event kind ${IDENTITY_KIND}, signed by the listed npub`,
   'event names the agent id or name and links the repository',
-  'recorded signed_at within 300 s of the event time',
+  `recorded signed_at within ${SIGNED_AT_TOLERANCE_S} s of the event time`,
   'expires_at compared to checked_at, not to the snapshot date',
-  'evidence_hash: sha256/canonical-json/v1 over the entry evidence object',
+  `evidence_hash: ${SUPPORTED_SPEC_ID} over the entry evidence object`,
 ];
 
 function args(argv) {
@@ -109,7 +114,7 @@ async function fetchProof(pool, relays, proof) {
   if (!event) return { ok: false, why: 'event not returned by any relay', hex };
   if (!verifyEvent(event)) return { ok: false, why: 'event id or signature does not verify', hex };
   if (event.pubkey !== hex) return { ok: false, why: 'event was signed by a different key than the listed npub', hex };
-  if (event.kind !== 1) return { ok: false, why: `event kind is ${event.kind}, expected 1`, hex };
+  if (event.kind !== IDENTITY_KIND) return { ok: false, why: `event kind is ${event.kind}, expected ${IDENTITY_KIND}`, hex };
   const signedAt = Date.parse(proof.signed_at);
   const drift = Number.isNaN(signedAt) ? null : Math.abs(event.created_at * 1000 - signedAt);
   return {

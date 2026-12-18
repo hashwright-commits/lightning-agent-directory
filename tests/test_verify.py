@@ -68,5 +68,25 @@ class OfflineGateTest(unittest.TestCase):
             self.assertNotEqual(red.stderr, control.stderr)
 
 
+class PrintedRulesTest(unittest.TestCase):
+    """A printed parameter has to come from the constant the check uses.
+
+    The rules line is the half a reader compares against the output, so a second copy
+    of the tolerance there drifts silently: the check tightens and the print still says
+    300. Verified by mutating the constant in a copy, which moved the printed text from
+    "within 300 s" to "within 1 s"; these assertions fail on a retyped parameter, which
+    is the only way the copy can come back.
+    """
+
+    def test_parameters_are_interpolated_not_retyped(self):
+        src = (ROOT / "verify.mjs").read_text()
+        self.assertIn("within ${SIGNED_AT_TOLERANCE_S} s", src)
+        self.assertIn("${SUPPORTED_SPEC_ID} over the entry evidence object", src)
+        self.assertIn("kind ${IDENTITY_KIND}", src)
+        self.assertNotIn("within 300 s", src)
+        # The spec id is declared once, so the printed one cannot be a different string.
+        self.assertEqual(src.count("sha256/canonical-json/v1"), 1)
+
+
 if __name__ == "__main__":
     unittest.main()
