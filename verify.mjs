@@ -30,9 +30,27 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
-import { verifyEvent } from 'nostr-tools/pure';
-import { decode as nip19decode } from 'nostr-tools/nip19';
-import { SimplePool } from 'nostr-tools/pool';
+// nostr-tools is loaded lazily, after every offline gate has already run. A static import
+// fails with ERR_MODULE_NOT_FOUND before main() reaches the spec check, so a fresh clone
+// with no install and no network would exit 1 on a module error instead of refusing the
+// manifest with exit 2 — the red path and its control would look identical. The spec and
+// coverage gates are the surface a reader can replay offline; the relay path needs both
+// the dependency and the network, and now says so rather than failing as a module error.
+let verifyEvent;
+let nip19decode;
+let SimplePool;
+
+async function loadNostrTools() {
+  if (verifyEvent) return;
+  try {
+    ({ verifyEvent } = await import('nostr-tools/pure'));
+    ({ decode: nip19decode } = await import('nostr-tools/nip19'));
+    ({ SimplePool } = await import('nostr-tools/pool'));
+  } catch (e) {
+    console.error(`cannot load nostr-tools (${e.code ?? e.message}): the verdict/coverage gates ran, but identity proofs need the dependency and the network. Run npm install once, then re-run.`);
+    process.exit(2);
+  }
+}
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = 'github.com/hashwright-commits/lightning-agent-directory';
@@ -158,6 +176,7 @@ async function main() {
       process.exit(2);
     }
   }
+  await loadNostrTools();
   const now = Date.now();
   const pool = new SimplePool();
   const results = [];

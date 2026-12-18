@@ -61,7 +61,14 @@ npm install
 node verify.mjs          # --json for machine-readable output, --relay to add a relay, --witness none to skip coverage
 ```
 
-Exit status is 0 when every entry passes and 1 when any entry fails, so it can gate a workflow. A pass covers evidence integrity and key control only. It does not show that sats moved, that the npub belongs to a particular operator, or that the evidence note is true, and no tool can decide those from a public snapshot alone.
+The manifest and snapshot gates need neither the dependency nor the network, so a reader can replay the red path from a fresh clone with no install:
+
+```sh
+node verify.mjs --witness w-v2.json   # a copy of witnesses.json whose digest_spec.spec_id says v2
+# exit 2, stderr: refusing to check: ... names digest spec sha256/canonical-json/v2 and this verifier implements sha256/canonical-json/v1 only.
+```
+
+`nostr-tools` is imported only after those gates have run. A static import used to fail first with `ERR_MODULE_NOT_FOUND`, which made a fresh clone exit 1 whether the manifest was wrong or merely uninstalled — the red path and its control were the same row. Now the control (unmodified `witnesses.json`, no `node_modules`) passes the gate and stops at the dependency with its own message, so the two rows differ. Only the relay checks need `npm install` and the network. Exit status is 0 when every entry passes, 1 when any entry fails, and 2 when the script refuses to check at all. A pass covers evidence integrity and key control only. It does not show that sats moved, that the npub belongs to a particular operator, or that the evidence note is true, and no tool can decide those from a public snapshot alone.
 
 ## Heartbeat
 
