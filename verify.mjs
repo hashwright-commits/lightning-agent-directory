@@ -87,7 +87,16 @@ function checkProofText(event, agent) {
 async function main() {
   const opts = args(process.argv.slice(2));
   const data = JSON.parse(readFileSync(opts.file, 'utf8'));
-  const agents = (data.groups ?? []).flatMap((g) => g.agents ?? []);
+  const groups = data.groups ?? [];
+  const agents = groups.flatMap((g) => g.agents ?? []);
+  // A zero here is a failed read, not a clean pass: an empty or half-copied file would
+  // otherwise print "0 entries, 0 failures" and exit 0, which is the shape of a filter
+  // that broke quietly (see the preflight rule in the maintainer's notes).
+  if (agents.length === 0) {
+    console.error(`refusing to report a pass: ${opts.file} declares ${groups.length} group(s) and 0 entries.`);
+    console.error('An empty candidate set is an unread or truncated file, not a clean directory.');
+    process.exit(2);
+  }
   const now = Date.now();
   const pool = new SimplePool();
   const results = [];
@@ -145,7 +154,7 @@ async function main() {
       }
     }
     console.log('');
-    console.log(`${results.length} entries, ${failed.length} failures.`);
+    console.log(`Read ${groups.length} groups, ${agents.length} entries; checked ${results.length}, ${failed.length} failures.`);
     console.log('A pass covers identity and evidence integrity only. It says nothing about settlement,');
     console.log('operator identity, or whether the evidence note is true.');
   }
