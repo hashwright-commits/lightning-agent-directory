@@ -38,6 +38,10 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = 'github.com/hashwright-commits/lightning-agent-directory';
 const DEFAULT_RELAYS = ['wss://relay.ditto.pub', 'wss://nos.lol', 'wss://relay.primal.net'];
 const SIGNED_AT_TOLERANCE_S = 300;
+// The one digest spec this verifier implements, by its versioned name. The descriptive fields
+// in digest_spec explain the id; they do not select it, because prose cannot be checked and a
+// manifest that changed its encoding without changing its name would read as agreement.
+const SUPPORTED_SPEC_ID = 'sha256/canonical-json/v1';
 
 function args(argv) {
   const out = { file: resolve(HERE, 'agents.json'), witness: resolve(HERE, 'witnesses.json'), json: false, relays: [...DEFAULT_RELAYS] };
@@ -132,7 +136,19 @@ async function main() {
     // The manifest names the digest it uses; this script implements exactly one, and a
     // different algo is a different question, not a pass to be assumed.
     const spec = parsed.digest_spec && typeof parsed.digest_spec === 'object' ? parsed.digest_spec : null;
-    if (spec && spec.algo && spec.algo !== 'sha256') {
+    if (!spec) {
+      console.error(`refusing to check: ${opts.witness} does not name its digest spec, so the pins in it cannot be recomputed.`);
+      console.error('A manifest that does not say which digest it holds is a claim made in an unknown encoding.');
+      process.exit(2);
+    }
+    // spec_id, not algo, is what is checkable: two sha256 digests over different canonical
+    // forms are both "sha256" and neither is comparable to the other. An unknown id refuses
+    // rather than falling back, which is the same rule as an unimplemented algo.
+    if (spec.spec_id !== SUPPORTED_SPEC_ID) {
+      console.error(`refusing to check: ${opts.witness} names digest spec ${spec.spec_id ?? '(none)'} and this verifier implements ${SUPPORTED_SPEC_ID} only.`);
+      process.exit(2);
+    }
+    if (spec.algo && spec.algo !== 'sha256') {
       console.error(`refusing to check: ${opts.witness} pins ${spec.algo} digests and this verifier implements sha256 only.`);
       process.exit(2);
     }
@@ -257,8 +273,8 @@ async function main() {
     }
     console.log(`Read ${groups.length} groups, ${agents.length} entries; checked ${results.length}, ${failed.length} entry failures${witnessFailures ? `, ${witnessFailures} witness failures` : ''}.`);
     if (witnesses) {
-      console.log(`Witnesses: ${checked}/${expectedWitnesses} expected ids present, ${currentWitnesses} current, ${staleWitnesses.length} stale, ${unpinnedWitnesses.length} unpinned${witnesses.retired.length ? `; ${witnesses.retired.length} retired` : ''}.`);
-      console.log(`Digest:    sha256 over canonical JSON${witnesses.spec?.coverage ? `; coverage: ${witnesses.spec.coverage}` : ''}.`);
+      console.log(`Witnesses: ${checked}/${expectedWitnesses} expected ids present, ${currentWitnesses} current, ${staleWitnesses.length} stale, ${unpinnedWitnesses.length} unpinned${witnesses.retired.length ? `; ${witnesses.retired.length} retired` : ''} [spec ${witnesses.spec.spec_id}].`);
+      console.log(`Digest:    ${witnesses.spec.spec_id}${witnesses.spec?.coverage ? `; coverage: ${witnesses.spec.coverage}` : ''}.`);
     } else {
       console.log('Witnesses: skipped (--witness none); a truncated snapshot would not be detected.');
     }

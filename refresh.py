@@ -23,8 +23,12 @@ RAILS = {"bitcoin", "lightning"}
 PROOF_TYPES = {"nostr_signature"}
 WITNESSES = "witnesses.json"
 # Named rather than implied: two honest digests can answer different questions and still look
-# like agreement, so the manifest says which digest this is and what it covers.
+# like agreement, so the manifest says which digest this is and what it covers. spec_id is the
+# versioned name and verify.mjs checks it, so a change to any field below is a bump here and a
+# new entry in the verifier — otherwise last week's coverage line becomes unreadable rather
+# than false, which is harder to notice.
 WITNESS_SPEC = {
+    "spec_id": "sha256/canonical-json/v1",
     "algo": "sha256",
     "encoding": "utf-8 canonical JSON: keys sorted, separators ',' and ':', no whitespace",
     "order": "not hashed: one digest per entry, ids are not concatenated",
@@ -294,6 +298,17 @@ def add_witnesses(path, data, now=None):
     accept exactly the substitution the pin exists to expose.
     """
     stamp = utc_string(now or datetime.now(UTC))
+    # A refresh must not relabel coverage it did not compute. Pins are never rewritten, so a
+    # spec change here would stamp old digests with a new name and make last week's line read
+    # as agreement under a spec it never used. Changing the spec is a deliberate edit.
+    if path.exists():
+        held = json.loads(path.read_text()).get("digest_spec")
+        held_id = held.get("spec_id") if isinstance(held, dict) else None
+        if held_id and held_id != WITNESS_SPEC["spec_id"]:
+            raise ValueError(
+                f"witnesses.json holds {held_id} digests and this refresh would write "
+                f"{WITNESS_SPEC['spec_id']}: re-pin deliberately rather than relabel in place"
+            )
     entries, retired = load_witnesses(path) if path.exists() else ([], [])
     snapshot = {}
     for group in data["groups"]:

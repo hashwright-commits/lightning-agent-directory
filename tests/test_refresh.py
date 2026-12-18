@@ -121,6 +121,7 @@ class DirectoryTest(unittest.TestCase):
             self.assertEqual(pin["evidence_hash"], published["groups"][0]["agents"][0]["evidence_hash"])
             self.assertEqual(pin["pinned_at"], "2026-12-10T22:00:00Z")
             spec = manifest["digest_spec"]
+            self.assertEqual(spec["spec_id"], "sha256/canonical-json/v1")
             self.assertEqual(spec["algo"], "sha256")
             self.assertIn("identity+content", spec["coverage"])
 
@@ -132,6 +133,19 @@ class DirectoryTest(unittest.TestCase):
             refresh(root, NOW)
             after = json.loads((root / "witnesses.json").read_text())["entries"][0]
             self.assertEqual(after["evidence_hash"], pin["evidence_hash"])
+
+    def test_refresh_refuses_to_relabel_pins_under_a_new_spec_id(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            readme = root / "README.md"
+            readme.write_text("# Test\n\n<!-- directory:begin -->\n<!-- directory:end -->\n\nOutside.\n")
+            (root / "records.json").write_text(json.dumps([record("one", timedelta(hours=1))]))
+            refresh(root, NOW)
+            manifest = json.loads((root / "witnesses.json").read_text())
+            manifest["digest_spec"]["spec_id"] = "sha256/something-else/v2"
+            (root / "witnesses.json").write_text(json.dumps(manifest))
+            with self.assertRaises(ValueError):
+                refresh(root, NOW)
 
     def test_retired_ids_are_kept_and_cannot_be_witnessed_again(self):
         with tempfile.TemporaryDirectory() as tmp:

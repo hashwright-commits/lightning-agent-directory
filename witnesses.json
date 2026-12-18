@@ -1,6 +1,7 @@
 {
   "note": "Pinned witnesses for verify.mjs. Each entry pins an id to the evidence_hash it carried when it was pinned: a snapshot that is missing the id fails verification, and so does one where the id now stands on different evidence (stale), because present is not the same as current. retired records ids removed on purpose, with the date, so a reader of this file alone can tell a withdrawal from a truncation. add_witnesses() in refresh.py appends new ids and never rewrites an existing pin; re-pinning after a real evidence change and retiring an id are deliberate edits that belong in the commit message.",
   "digest_spec": {
+    "spec_id": "sha256/canonical-json/v1",
     "algo": "sha256",
     "encoding": "utf-8 canonical JSON: keys sorted, separators ',' and ':', no whitespace",
     "order": "not hashed: one digest per entry, ids are not concatenated",
