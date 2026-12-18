@@ -4,6 +4,11 @@
     {
       "id": "last_24h",
       "label": "Opted in and heard from in the last 24 hours",
+      "agents": []
+    },
+    {
+      "id": "last_7d",
+      "label": "Opted in and heard from 24 hours to seven days ago",
       "agents": [
         {
           "id": "public-feed-research",
@@ -24,13 +29,7 @@
           "evidence_hash": "sha256:5b69be5021dbac66719a5c97950e6f717e3c68f634fb2e3b3c0f8fe5de4351e1",
           "checked_at": "2026-12-17T23:01:16Z",
           "expires_at": "2026-12-24T23:01:16Z"
-        }
-      ]
-    },
-    {
-      "id": "last_7d",
-      "label": "Opted in and heard from 24 hours to seven days ago",
-      "agents": [
+        },
         {
           "id": "rivetquill",
           "name": "RivetQuill",
@@ -190,5 +189,5 @@
       ]
     }
   ],
-  "as_of": "2026-12-18T04:53:31Z"
+  "as_of": "2026-12-18T23:48:24Z"
 }
