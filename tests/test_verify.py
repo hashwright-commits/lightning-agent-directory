@@ -1,6 +1,7 @@
 import json
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -9,8 +10,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 NODE = shutil.which("node")
 
+# A skipped class prints one character in the default summary. "14 tests OK (skipped=1)" then
+# reads as if the pair ran, so the reason goes to stderr where the CI log will carry it.
+if NODE is None:
+    print(
+        "SKIPPED: node is not installed; the red/control pair did not run.",
+        file=sys.stderr,
+    )
 
-@unittest.skipUnless(NODE, "node is not installed")
+
+@unittest.skipUnless(NODE, "node is not installed: the red/control pair did not run")
 class OfflineGateTest(unittest.TestCase):
     """The red path has to be replayable without the dependency it is meant to precede.
 
@@ -53,6 +62,9 @@ class OfflineGateTest(unittest.TestCase):
             self.assertEqual(control.returncode, 2, control.stderr)
             self.assertNotIn("refusing to check", control.stderr)
             self.assertIn("nostr-tools", control.stderr)
+            # Name the failure, not just the dependency: a control that refused for some other
+            # reason (an unreadable witness list, say) must not pass as this row.
+            self.assertIn("ERR_MODULE_NOT_FOUND", control.stderr)
             self.assertNotEqual(red.stderr, control.stderr)
 
 

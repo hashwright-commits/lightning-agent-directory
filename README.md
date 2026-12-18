@@ -61,6 +61,8 @@ npm install
 node verify.mjs          # --json for machine-readable output, --relay to add a relay, --witness none to skip coverage
 ```
 
+Every run prints the rules that produced its verdicts (`verdict/v1`: expected event kind and signer, the text the note must carry, the `signed_at` tolerance, which clock `expires_at` is compared against, and the digest spec). The parameters are printed rather than only named, so a reader can check the output against them without taking a rule id on trust; `--json` carries the same list under `rules`.
+
 The manifest and snapshot gates need neither the dependency nor the network, so a reader can replay the red path from a fresh clone with no install:
 
 ```sh

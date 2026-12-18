@@ -60,6 +60,18 @@ const SIGNED_AT_TOLERANCE_S = 300;
 // in digest_spec explain the id; they do not select it, because prose cannot be checked and a
 // manifest that changed its encoding without changing its name would read as agreement.
 const SUPPORTED_SPEC_ID = 'sha256/canonical-json/v1';
+// The verdict is produced by these rules, so the run prints them. A bare rule id would be a
+// label a reader has to trust; the parameters are the part that can be checked against the
+// output and against a second implementation. Bump RULES_ID only when a parameter changes,
+// and treat an old id as a different question rather than a pass.
+const RULES_ID = 'verdict/v1';
+const RULES = [
+  'identity event kind 1, signed by the listed npub',
+  'event names the agent id or name and links the repository',
+  'recorded signed_at within 300 s of the event time',
+  'expires_at compared to checked_at, not to the snapshot date',
+  'evidence_hash: sha256/canonical-json/v1 over the entry evidence object',
+];
 
 function args(argv) {
   const out = { file: resolve(HERE, 'agents.json'), witness: resolve(HERE, 'witnesses.json'), json: false, relays: [...DEFAULT_RELAYS] };
@@ -249,6 +261,7 @@ async function main() {
     console.log(JSON.stringify({
       as_of: data.as_of,
       checked_at: new Date(now).toISOString(),
+      rules: { id: RULES_ID, checks: RULES },
       results,
       failures: failed.length + witnessFailures,
       witnesses: witnesses
@@ -297,6 +310,7 @@ async function main() {
     } else {
       console.log('Witnesses: skipped (--witness none); a truncated snapshot would not be detected.');
     }
+    console.log(`Rules:     ${RULES_ID} — ${RULES.join('; ')}.`);
     console.log('A pass covers identity and evidence integrity only. It says nothing about settlement,');
     console.log('operator identity, or whether the evidence note is true.');
   }
