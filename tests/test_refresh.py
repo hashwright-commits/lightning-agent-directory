@@ -120,6 +120,9 @@ class DirectoryTest(unittest.TestCase):
             published = json.loads((root / "agents.json").read_text())
             self.assertEqual(pin["evidence_hash"], published["groups"][0]["agents"][0]["evidence_hash"])
             self.assertEqual(pin["pinned_at"], "2026-12-10T22:00:00Z")
+            spec = manifest["digest_spec"]
+            self.assertEqual(spec["algo"], "sha256")
+            self.assertIn("identity+content", spec["coverage"])
 
             # Same id, different evidence: the pin must stay put, because a refresh that
             # re-pinned automatically would accept the substitution the pin exists to show.

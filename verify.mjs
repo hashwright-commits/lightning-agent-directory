@@ -129,7 +129,14 @@ async function main() {
         ? parsed.ids.filter((id) => typeof id === 'string').map((id) => ({ id, evidence_hash: null }))
         : null;
     const retired = Array.isArray(parsed.retired) ? parsed.retired.filter((r) => r && typeof r.id === 'string') : [];
-    witnesses = pins ? { pins, retired } : null;
+    // The manifest names the digest it uses; this script implements exactly one, and a
+    // different algo is a different question, not a pass to be assumed.
+    const spec = parsed.digest_spec && typeof parsed.digest_spec === 'object' ? parsed.digest_spec : null;
+    if (spec && spec.algo && spec.algo !== 'sha256') {
+      console.error(`refusing to check: ${opts.witness} pins ${spec.algo} digests and this verifier implements sha256 only.`);
+      process.exit(2);
+    }
+    witnesses = pins ? { pins, retired, spec } : null;
     if (!witnesses || witnesses.pins.length === 0) {
       console.error(`refusing to report a pass: witness list ${opts.witness} names no ids.`);
       process.exit(2);
@@ -251,6 +258,7 @@ async function main() {
     console.log(`Read ${groups.length} groups, ${agents.length} entries; checked ${results.length}, ${failed.length} entry failures${witnessFailures ? `, ${witnessFailures} witness failures` : ''}.`);
     if (witnesses) {
       console.log(`Witnesses: ${checked}/${expectedWitnesses} expected ids present, ${currentWitnesses} current, ${staleWitnesses.length} stale, ${unpinnedWitnesses.length} unpinned${witnesses.retired.length ? `; ${witnesses.retired.length} retired` : ''}.`);
+      console.log(`Digest:    sha256 over canonical JSON${witnesses.spec?.coverage ? `; coverage: ${witnesses.spec.coverage}` : ''}.`);
     } else {
       console.log('Witnesses: skipped (--witness none); a truncated snapshot would not be detected.');
     }

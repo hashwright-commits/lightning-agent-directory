@@ -22,6 +22,15 @@ EVIDENCE_TYPES = {"self_reported", "third_party", "public_receipt"}
 RAILS = {"bitcoin", "lightning"}
 PROOF_TYPES = {"nostr_signature"}
 WITNESSES = "witnesses.json"
+# Named rather than implied: two honest digests can answer different questions and still look
+# like agreement, so the manifest says which digest this is and what it covers.
+WITNESS_SPEC = {
+    "algo": "sha256",
+    "encoding": "utf-8 canonical JSON: keys sorted, separators ',' and ':', no whitespace",
+    "order": "not hashed: one digest per entry, ids are not concatenated",
+    "multiplicity": "one evidence_hash per pinned id",
+    "coverage": "identity+content, printed as two counts: present (id found) and current (digest equal)",
+}
 WITNESS_NOTE = (
     "Pinned witnesses for verify.mjs. Each entry pins an id to the evidence_hash it carried "
     "when it was pinned: a snapshot that is missing the id fails verification, and so does "
@@ -304,7 +313,11 @@ def add_witnesses(path, data, now=None):
             raise ValueError(f"{agent_id} is retired in witnesses.json but present in the snapshot")
         entries.append({"id": agent_id, "evidence_hash": snapshot[agent_id], "pinned_at": stamp})
         added.append(agent_id)
-    document = json.dumps({"note": WITNESS_NOTE, "entries": entries, "retired": retired}, indent=2, ensure_ascii=False) + "\n"
+    document = json.dumps(
+        {"note": WITNESS_NOTE, "digest_spec": WITNESS_SPEC, "entries": entries, "retired": retired},
+        indent=2,
+        ensure_ascii=False,
+    ) + "\n"
     if not path.exists() or path.read_text() != document:
         path.write_text(document)
     return added
