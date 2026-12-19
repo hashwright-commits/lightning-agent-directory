@@ -160,3 +160,47 @@ class ManifestDigestTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(NODE, "node is not installed: the empty-snapshot refusal did not run")
+class EmptySnapshotRefusalTest(unittest.TestCase):
+    """A refusal has to name the snapshot it refused, not only the file.
+
+    An empty snapshot refused on an 18-day-old file and one refused on tonight's
+    file print the same sentence unless the stamp is on the line, and the refusal
+    is the only output a caller sees (stdout is empty by contract). The pair below
+    differs only in as_of: if the stamp is retyped rather than interpolated, the
+    two stderr strings collapse to one and the first assertion still passes while
+    the second fails.
+    """
+
+    def run_empty(self, root: Path, stamp: str):
+        (root / "agents.json").write_text(
+            json.dumps({"as_of": stamp, "groups": []})
+        )
+        return subprocess.run(
+            [NODE, "verify.mjs", "--witness", "none"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+
+    def test_refusal_names_the_snapshot_it_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copyfile(ROOT / "verify.mjs", root / "verify.mjs")
+            old = self.run_empty(root, "2026-12-01T00:00:00Z")
+            new = self.run_empty(root, "2026-12-19T02:00:00Z")
+
+            self.assertEqual(old.returncode, 2, old.stderr)
+            self.assertEqual(old.stdout, "")
+            self.assertIn("refusing to report a pass", old.stderr)
+            self.assertIn("0 entries", old.stderr)
+            self.assertIn("2026-12-01T00:00:00Z", old.stderr)
+            self.assertIn("2026-12-19T02:00:00Z", new.stderr)
+            self.assertNotEqual(old.stderr, new.stderr)
+
+    def test_stamp_is_interpolated_not_retyped(self):
+        src = (ROOT / "verify.mjs").read_text()
+        self.assertIn("${data.as_of ?? 'unknown'}", src)

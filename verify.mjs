@@ -224,8 +224,8 @@ async function main() {
   // otherwise print "0 entries, 0 failures" and exit 0, which is the shape of a filter
   // that broke quietly (see the preflight rule in the maintainer's notes).
   if (agents.length === 0) {
-    console.error(`refusing to report a pass: ${opts.file} declares ${groups.length} group(s) and 0 entries.`);
-    console.error('An empty candidate set is an unread or truncated file, not a clean directory.');
+    console.error(`refusing to report a pass: ${opts.file} declares ${groups.length} group(s) and 0 entries at as_of ${data.as_of ?? 'unknown'}.`);
+    console.error('An empty candidate set is an unread or truncated file, not a clean directory; the stamp above says which snapshot was refused.');
     process.exit(2);
   }
   // A file with some entries but not all of them passes every per-entry check on what is

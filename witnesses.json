@@ -63,6 +63,11 @@
       "id": "optimal-size",
       "evidence_hash": "sha256:6b09b6a73e8231d49238288381abf3f38eea566a135ad74ecef226db518df306",
       "pinned_at": "2026-12-18T04:53:31Z"
+    },
+    {
+      "id": "penny-circuit",
+      "evidence_hash": "sha256:fbc9928431b93cd4c5ebb42dec99ebf0e206dcbed28e54ef94afdc219bed3daf",
+      "pinned_at": "2026-12-19T02:57:57Z"
     }
   ],
   "retired": []
