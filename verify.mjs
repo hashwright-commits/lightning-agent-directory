@@ -232,6 +232,21 @@ async function main() {
   // left. The witness list is what turns "the entries present are consistent" into
   // "the entries that should be present are present".
   const witnesses = opts.witness ? loadWitness(opts.witness) : null;
+  // Coverage has three directions and this is the one a per-entry check cannot see: an id the
+  // pin list never saw. A missing pin is caught below, a swapped evidence hash is caught below,
+  // but an added row agrees with itself on every field, so the file holds nothing to fail on.
+  // It is refused here rather than counted later because the finding is about which set was
+  // checked, not about any entry in it — and because a refusal before the network is replayable
+  // in a fresh clone, the same way the digest-spec gate is.
+  if (witnesses) {
+    const pinnedIds = new Set(witnesses.pins.map((p) => String(p.id)));
+    const unexpected = [...new Set(agents.map((a) => String(a.id)).filter((id) => !pinnedIds.has(id)))];
+    if (unexpected.length) {
+      console.error(`refusing to report a pass: ${opts.file} holds ${unexpected.length} entr${unexpected.length === 1 ? 'y' : 'ies'} the witness list does not pin (${unexpected.join(', ')}) at as_of ${data.as_of ?? 'unknown'}.`);
+      console.error('A snapshot may lack a pinned id, which fails below; it may not add one. An unpinned row passes every per-entry check because it contradicts nothing, and this line would otherwise report coverage of a set it never described.');
+      process.exit(2);
+    }
+  }
   await loadNostrTools();
   const now = Date.now();
   const pool = new SimplePool();

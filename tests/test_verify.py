@@ -68,6 +68,52 @@ class OfflineGateTest(unittest.TestCase):
             self.assertIn("ERR_MODULE_NOT_FOUND", control.stderr)
             self.assertNotEqual(red.stderr, control.stderr)
 
+    def test_an_unpinned_entry_is_refused_before_nostr_tools_is_needed(self):
+        """Coverage has a third direction: a row the pin list never saw.
+
+        A missing pin and a swapped evidence hash both fail against something the snapshot
+        still holds — an absent id, a different digest. An added row holds nothing to fail
+        on: every field it carries agrees with every other field, so the run would print
+        coverage of a set it never described. The refusal belongs to the set, not to the
+        entry, and it has to happen before the dependency for the same reason the spec gate
+        does: otherwise a fresh clone cannot tell this row from an uninstalled one.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("verify.mjs", "agents.json", "witnesses.json"):
+                shutil.copyfile(ROOT / name, root / name)
+            data = json.loads((root / "agents.json").read_text())
+            canary = json.loads(json.dumps(data["groups"][0]["agents"][0]))
+            canary["id"] = "canary-unpinned-row"
+            data["groups"][0]["agents"].append(canary)
+            (root / "agents-canary.json").write_text(json.dumps(data))
+
+            red = subprocess.run(
+                [NODE, "verify.mjs", "--file", "agents-canary.json"],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+            control = subprocess.run(
+                [NODE, "verify.mjs"],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+
+            self.assertEqual(red.returncode, 2, red.stderr)
+            self.assertEqual(red.stdout, "")
+            self.assertIn("does not pin", red.stderr)
+            self.assertIn("canary-unpinned-row", red.stderr)
+
+            # The control holds the same pins with no extra row, so it must fail further
+            # along — on the dependency — and never on this gate.
+            self.assertNotIn("does not pin", control.stderr)
+            self.assertIn("ERR_MODULE_NOT_FOUND", control.stderr)
+            self.assertNotEqual(red.stderr, control.stderr)
+
 
 class PrintedRulesTest(unittest.TestCase):
     """A printed parameter has to come from the constant the check uses.
