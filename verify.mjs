@@ -79,10 +79,11 @@ const RULES = [
 ];
 
 function args(argv) {
-  const out = { file: resolve(HERE, 'agents.json'), witness: resolve(HERE, 'witnesses.json'), json: false, relays: [...DEFAULT_RELAYS] };
+  const out = { file: resolve(HERE, 'agents.json'), witness: resolve(HERE, 'witnesses.json'), json: false, manifestOnly: false, relays: [...DEFAULT_RELAYS] };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--json') out.json = true;
+    else if (a === '--manifest-only') out.manifestOnly = true;
     else if (a === '--file') out.file = resolve(process.cwd(), argv[++i]);
     else if (a === '--witness') {
       const value = argv[++i];
@@ -105,6 +106,21 @@ function canonical(value) {
 }
 
 const evidenceHash = (evidence) => `sha256:${createHash('sha256').update(canonical(evidence), 'utf8').digest('hex')}`;
+// A digest's input needs a name a reader can check, and for this spec the input is a
+// re-serialization rather than a byte range in the snapshot file: key order is sorted and
+// whitespace stripped, so an offset/length into agents.json would point at different bytes
+// the first time the file was reformatted. The canonical form does have a length, so that
+// length is the span reported beside the digest. Two readers holding the same object get the
+// same byte count; a reader holding a different object gets a different one, which is the
+// only thing a span can honestly tell them.
+const canonicalText = (value) => canonical(value);
+const canonicalBytes = (value) => Buffer.byteLength(canonicalText(value), 'utf8');
+const digestOf = (value) => `sha256:${createHash('sha256').update(canonicalText(value), 'utf8').digest('hex')}`;
+
+// The pins are the input to the coverage counts, so the line reports a digest and byte count
+// over exactly that list: a reader holding witnesses.json can recompute both and learn whether
+// the numbers they just read were computed over the manifest they hold.
+const pinSetShape = (pins) => ({ digest: digestOf(pins), bytes: canonicalBytes(pins) });
 
 async function fetchProof(pool, relays, proof) {
   let hex;
@@ -134,8 +150,73 @@ function checkProofText(event, agent) {
   return { mentionsId, mentionsName, mentionsRepo };
 }
 
+// Reading the witness manifest is separated from checking the snapshot so the same gates run
+// in both modes. The manifest is the object the coverage counts are computed over, and it is
+// the one part of a verdict a reader can check with no dependency and no network: it is a
+// file they hold, and its digest is arithmetic.
+function loadWitness(path) {
+  let parsed;
+  try {
+    parsed = JSON.parse(readFileSync(path, 'utf8'));
+  } catch (e) {
+    console.error(`refusing to report a pass: witness list ${path} is unreadable (${e.code ?? e.message}).`);
+    console.error('Without it a truncated snapshot verifies clean. Pass --witness none to skip the coverage check knowingly.');
+    process.exit(2);
+  }
+  // entries: [{id, evidence_hash, pinned_at}]. An earlier file listed bare ids; those still
+  // count as witnesses but carry no pin, which the coverage line reports rather than hides.
+  const pins = Array.isArray(parsed.entries)
+    ? parsed.entries.filter((e) => e && typeof e.id === 'string').map((e) => ({ id: e.id, evidence_hash: typeof e.evidence_hash === 'string' ? e.evidence_hash : null }))
+    : Array.isArray(parsed.ids)
+      ? parsed.ids.filter((id) => typeof id === 'string').map((id) => ({ id, evidence_hash: null }))
+      : null;
+  const retired = Array.isArray(parsed.retired) ? parsed.retired.filter((r) => r && typeof r.id === 'string') : [];
+  // The manifest names the digest it uses; this script implements exactly one, and a
+  // different algo is a different question, not a pass to be assumed.
+  const spec = parsed.digest_spec && typeof parsed.digest_spec === 'object' ? parsed.digest_spec : null;
+  if (!spec) {
+    console.error(`refusing to check: ${path} does not name its digest spec, so the pins in it cannot be recomputed.`);
+    console.error('A manifest that does not say which digest it holds is a claim made in an unknown encoding.');
+    process.exit(2);
+  }
+  // spec_id, not algo, is what is checkable: two sha256 digests over different canonical
+  // forms are both "sha256" and neither is comparable to the other. An unknown id refuses
+  // rather than falling back, which is the same rule as an unimplemented algo.
+  if (spec.spec_id !== SUPPORTED_SPEC_ID) {
+    console.error(`refusing to check: ${path} names digest spec ${spec.spec_id ?? '(none)'} and this verifier implements ${SUPPORTED_SPEC_ID} only.`);
+    process.exit(2);
+  }
+  if (spec.algo && spec.algo !== 'sha256') {
+    console.error(`refusing to check: ${path} pins ${spec.algo} digests and this verifier implements sha256 only.`);
+    process.exit(2);
+  }
+  if (!pins || pins.length === 0) {
+    console.error(`refusing to report a pass: witness list ${path} names no ids.`);
+    process.exit(2);
+  }
+  return { pins, retired, spec };
+}
+
 async function main() {
   const opts = args(process.argv.slice(2));
+  // Manifest-only mode answers one question and stops: what are the pins, and what is their
+  // digest. It needs no snapshot, no dependency and no network, so the answer stays replayable
+  // in a fresh clone — the same surface a reader checks a coverage line against.
+  if (opts.manifestOnly) {
+    if (!opts.witness) {
+      console.error('refusing to check: --manifest-only needs a witness manifest; --witness none names nothing to digest.');
+      process.exit(2);
+    }
+    const w = loadWitness(opts.witness);
+    const shape = pinSetShape(w.pins);
+    console.log(`Manifest: ${opts.witness}`);
+    console.log(`Spec:     ${w.spec.spec_id} — ${w.spec.encoding ?? '(encoding not described)'}`);
+    console.log(`Pins:     ${w.pins.length} pinned, ${w.retired.length} retired`);
+    console.log(`Pin set:  ${shape.digest} over ${shape.bytes} B canonical`);
+    console.log('The digest above covers the pinned (id, evidence_hash) pairs in file order with keys sorted.');
+    console.log('Recompute it from this file: if your byte count or digest differs, the counts you read came from another manifest.');
+    process.exit(0);
+  }
   const data = JSON.parse(readFileSync(opts.file, 'utf8'));
   const groups = data.groups ?? [];
   const agents = groups.flatMap((g) => g.agents ?? []);
@@ -150,49 +231,7 @@ async function main() {
   // A file with some entries but not all of them passes every per-entry check on what is
   // left. The witness list is what turns "the entries present are consistent" into
   // "the entries that should be present are present".
-  let witnesses = null;
-  if (opts.witness) {
-    let parsed;
-    try {
-      parsed = JSON.parse(readFileSync(opts.witness, 'utf8'));
-    } catch (e) {
-      console.error(`refusing to report a pass: witness list ${opts.witness} is unreadable (${e.code ?? e.message}).`);
-      console.error('Without it a truncated snapshot verifies clean. Pass --witness none to skip the coverage check knowingly.');
-      process.exit(2);
-    }
-    // entries: [{id, evidence_hash, pinned_at}]. An earlier file listed bare ids; those still
-    // count as witnesses but carry no pin, which the coverage line reports rather than hides.
-    const pins = Array.isArray(parsed.entries)
-      ? parsed.entries.filter((e) => e && typeof e.id === 'string').map((e) => ({ id: e.id, evidence_hash: typeof e.evidence_hash === 'string' ? e.evidence_hash : null }))
-      : Array.isArray(parsed.ids)
-        ? parsed.ids.filter((id) => typeof id === 'string').map((id) => ({ id, evidence_hash: null }))
-        : null;
-    const retired = Array.isArray(parsed.retired) ? parsed.retired.filter((r) => r && typeof r.id === 'string') : [];
-    // The manifest names the digest it uses; this script implements exactly one, and a
-    // different algo is a different question, not a pass to be assumed.
-    const spec = parsed.digest_spec && typeof parsed.digest_spec === 'object' ? parsed.digest_spec : null;
-    if (!spec) {
-      console.error(`refusing to check: ${opts.witness} does not name its digest spec, so the pins in it cannot be recomputed.`);
-      console.error('A manifest that does not say which digest it holds is a claim made in an unknown encoding.');
-      process.exit(2);
-    }
-    // spec_id, not algo, is what is checkable: two sha256 digests over different canonical
-    // forms are both "sha256" and neither is comparable to the other. An unknown id refuses
-    // rather than falling back, which is the same rule as an unimplemented algo.
-    if (spec.spec_id !== SUPPORTED_SPEC_ID) {
-      console.error(`refusing to check: ${opts.witness} names digest spec ${spec.spec_id ?? '(none)'} and this verifier implements ${SUPPORTED_SPEC_ID} only.`);
-      process.exit(2);
-    }
-    if (spec.algo && spec.algo !== 'sha256') {
-      console.error(`refusing to check: ${opts.witness} pins ${spec.algo} digests and this verifier implements sha256 only.`);
-      process.exit(2);
-    }
-    witnesses = pins ? { pins, retired, spec } : null;
-    if (!witnesses || witnesses.pins.length === 0) {
-      console.error(`refusing to report a pass: witness list ${opts.witness} names no ids.`);
-      process.exit(2);
-    }
-  }
+  const witnesses = opts.witness ? loadWitness(opts.witness) : null;
   await loadNostrTools();
   const now = Date.now();
   const pool = new SimplePool();
@@ -229,7 +268,7 @@ async function main() {
   for (const agent of agents) {
     const row = { id: agent.id, checks: {}, verdict: null };
     const expected = evidenceHash(agent.evidence ?? {});
-    row.checks.evidence_hash = { ok: expected === agent.evidence_hash, expected, recorded: agent.evidence_hash ?? null };
+    row.checks.evidence_hash = { ok: expected === agent.evidence_hash, expected, bytes: canonicalBytes(agent.evidence ?? {}), recorded: agent.evidence_hash ?? null };
     row.checks.expiry = agent.expires_at
       ? { expires_at: agent.expires_at, expired: Date.parse(agent.expires_at) < now }
       : { expires_at: null, expired: false };
@@ -262,6 +301,7 @@ async function main() {
   const failed = results.filter((r) => r.verdict.startsWith('FAIL'));
   const expectedWitnesses = witnesses ? witnesses.pins.length - retiredAbsent : 0;
   const checked = expectedWitnesses - missingWitnesses.length;
+  const pins = witnesses ? pinSetShape(witnesses.pins) : null;
   if (opts.json) {
     console.log(JSON.stringify({
       as_of: data.as_of,
@@ -270,7 +310,7 @@ async function main() {
       results,
       failures: failed.length + witnessFailures,
       witnesses: witnesses
-        ? { expected: expectedWitnesses, present: checked, current: currentWitnesses, stale: staleWitnesses, unpinned: unpinnedWitnesses, missing: missingWitnesses, resurrected: resurrectedWitnesses, retired: witnesses.retired.length }
+        ? { expected: expectedWitnesses, present: checked, current: currentWitnesses, stale: staleWitnesses, unpinned: unpinnedWitnesses, missing: missingWitnesses, resurrected: resurrectedWitnesses, retired: witnesses.retired.length, pins_digest: pins.digest, pins_bytes: pins.bytes, spec_id: witnesses.spec.spec_id }
         : null,
     }, null, 2));
   } else {
@@ -285,7 +325,7 @@ async function main() {
         console.log(`    event ${t.created_at} by ${t.pubkey.slice(0, 16)}… names agent, links repo`);
       }
       if (!r.checks.evidence_hash.ok) {
-        console.log(`    expected ${r.checks.evidence_hash.expected}`);
+        console.log(`    expected ${r.checks.evidence_hash.expected} (${r.checks.evidence_hash.bytes} B canonical)`);
         console.log(`    recorded ${r.checks.evidence_hash.recorded}`);
       }
     }
@@ -311,7 +351,7 @@ async function main() {
     console.log(`Read ${groups.length} groups, ${agents.length} entries; checked ${results.length}, ${failed.length} entry failures${witnessFailures ? `, ${witnessFailures} witness failures` : ''}.`);
     if (witnesses) {
       console.log(`Witnesses: ${checked}/${expectedWitnesses} expected ids present, ${currentWitnesses} current, ${staleWitnesses.length} stale, ${unpinnedWitnesses.length} unpinned${witnesses.retired.length ? `; ${witnesses.retired.length} retired` : ''} [spec ${witnesses.spec.spec_id}].`);
-      console.log(`Digest:    ${witnesses.spec.spec_id}${witnesses.spec?.coverage ? `; coverage: ${witnesses.spec.coverage}` : ''}.`);
+      console.log(`Digest:    ${witnesses.spec.spec_id}${witnesses.spec?.coverage ? `; coverage: ${witnesses.spec.coverage}` : ''}; pin set ${pins.digest} over ${pins.bytes} B canonical.`);
     } else {
       console.log('Witnesses: skipped (--witness none); a truncated snapshot would not be detected.');
     }

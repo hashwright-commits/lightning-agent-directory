@@ -1,4 +1,5 @@
 import json
+import hashlib
 import shutil
 import subprocess
 import sys
@@ -86,6 +87,75 @@ class PrintedRulesTest(unittest.TestCase):
         self.assertNotIn("within 300 s", src)
         # The spec id is declared once, so the printed one cannot be a different string.
         self.assertEqual(src.count("sha256/canonical-json/v1"), 1)
+
+
+@unittest.skipUnless(NODE, "node is not installed: the manifest digest did not run")
+class ManifestDigestTest(unittest.TestCase):
+    """A coverage line has to name the input it was computed over.
+
+    The pins are that input, and their canonical byte count plus digest are the only
+    part of a verdict a reader can recompute with no dependency and no network. These
+    tests recompute both in Python from the manifest, which is a second implementation:
+    if the printed pair came from anything else, the numbers disagree.
+    """
+
+    def canonical_pins(self, manifest: dict) -> bytes:
+        pins = [
+            {"id": e["id"], "evidence_hash": e.get("evidence_hash")}
+            for e in manifest["entries"]
+            if isinstance(e, dict) and isinstance(e.get("id"), str)
+        ]
+        text = json.dumps(pins, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        return text.encode("utf-8")
+
+    def run_manifest(self, root: Path, witness: str):
+        return subprocess.run(
+            [NODE, "verify.mjs", "--manifest-only", "--witness", witness],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+
+    def test_printed_pin_digest_matches_an_independent_recomputation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # No node_modules: manifest mode must not need the dependency it once followed.
+            shutil.copyfile(ROOT / "verify.mjs", root / "verify.mjs")
+            shutil.copyfile(ROOT / "witnesses.json", root / "witnesses.json")
+
+            manifest = json.loads((root / "witnesses.json").read_text())
+            canonical = self.canonical_pins(manifest)
+            expected = f"sha256:{hashlib.sha256(canonical).hexdigest()} over {len(canonical)} B canonical"
+
+            result = self.run_manifest(root, "witnesses.json")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(expected, result.stdout)
+            self.assertNotIn("nostr-tools", result.stderr)
+
+    def test_a_changed_pin_moves_the_digest_and_the_byte_count(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copyfile(ROOT / "verify.mjs", root / "verify.mjs")
+            shutil.copyfile(ROOT / "witnesses.json", root / "witnesses.json")
+
+            control = self.run_manifest(root, "witnesses.json")
+
+            manifest = json.loads((root / "witnesses.json").read_text())
+            # A changed pin and a longer id: the digest must move, and so must the byte count.
+            manifest["entries"][0]["evidence_hash"] = "sha256:" + "0" * 64
+            manifest["entries"][0]["id"] = manifest["entries"][0]["id"] + "-renamed"
+            (root / "w-changed.json").write_text(json.dumps(manifest))
+            changed = self.run_manifest(root, "w-changed.json")
+
+            self.assertEqual(changed.returncode, 0, changed.stderr)
+            first = [l for l in control.stdout.splitlines() if l.startswith("Pin set:")][0]
+            second = [l for l in changed.stdout.splitlines() if l.startswith("Pin set:")][0]
+            self.assertNotEqual(first, second)
+
+            canonical = self.canonical_pins(manifest)
+            self.assertIn(f"over {len(canonical)} B canonical", second)
+            self.assertIn(hashlib.sha256(canonical).hexdigest(), second)
 
 
 if __name__ == "__main__":

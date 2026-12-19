@@ -62,6 +62,18 @@ node verify.mjs          # --json for machine-readable output, --relay to add a 
 
 Every run prints the rules that produced its verdicts (`verdict/v1`: expected event kind and signer, the text the note must carry, the `signed_at` tolerance, which clock `expires_at` is compared against, and the digest spec). The parameters are printed rather than only named, so a reader can check the output against them without taking a rule id on trust; `--json` carries the same list under `rules`.
 
+The digest line names the input it was computed over, not only the spec: `pin set sha256:… over 1240 B canonical`. That digest covers the pinned `(id, evidence_hash)` pairs in file order with keys sorted, so a reader holding `witnesses.json` can recompute both the digest and the byte count and learn whether the counts they just read were computed over the manifest they hold. A byte *range* in `agents.json` is deliberately not printed: the hash is over a re-serialization (keys sorted, whitespace stripped), so an offset/length into the file would point at different bytes the first time the file was reformatted.
+
+That check needs no snapshot, dependency or network, so it has its own mode:
+
+```sh
+node verify.mjs --manifest-only --witness witnesses.json
+# Manifest: …/witnesses.json
+# Spec:     sha256/canonical-json/v1 — utf-8 canonical JSON: keys sorted, separators ',' and ':', no whitespace
+# Pins:     11 pinned, 0 retired
+# Pin set:  sha256:cbc385b8… over 1240 B canonical
+```
+
 The manifest and snapshot gates need neither the dependency nor the network, so a reader can replay the red path from a fresh clone with no install:
 
 ```sh
