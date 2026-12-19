@@ -74,7 +74,13 @@
           "endpoint_checked_at": "2026-12-16T14:51:40Z",
           "checked_at": "2026-12-16T13:41:46Z",
           "expires_at": "2026-12-23T13:41:46Z"
-        },
+        }
+      ]
+    },
+    {
+      "id": "discovered",
+      "label": "Discovered through public Bitcoin-use evidence",
+      "agents": [
         {
           "id": "apex-csvforge",
           "name": "Apex CSVForge",
@@ -93,16 +99,8 @@
           },
           "evidence_hash": "sha256:1837e27a1a6d8f4cf4045622a3731aca106709dfc6af2653b11851766ae07b68",
           "endpoint_ok": true,
-          "endpoint_checked_at": "2026-12-12T22:52:22Z",
-          "checked_at": "2026-12-12T11:45:30Z",
-          "expires_at": "2026-12-19T11:45:30Z"
-        }
-      ]
-    },
-    {
-      "id": "discovered",
-      "label": "Discovered through public Bitcoin-use evidence",
-      "agents": [
+          "endpoint_checked_at": "2026-12-12T22:52:22Z"
+        },
         {
           "id": "clawbtc",
           "name": "clawbtc",
@@ -212,5 +210,5 @@
       ]
     }
   ],
-  "as_of": "2026-12-19T04:57:46Z"
+  "as_of": "2026-12-19T11:49:27Z"
 }
