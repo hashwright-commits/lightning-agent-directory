@@ -5,6 +5,7 @@
     "algo": "sha256",
     "encoding": "utf-8 canonical JSON: keys sorted, separators ',' and ':', no whitespace",
     "order": "not hashed: one digest per entry, ids are not concatenated",
+    "pin_set_order": "hashed as the entries array is stored: file order, not sorted by id, so a re-sorted copy has a different pin-set digest",
     "multiplicity": "one evidence_hash per pinned id",
     "coverage": "identity+content, printed as two counts: present (id found) and current (digest equal)"
   },
@@ -66,8 +67,8 @@
     },
     {
       "id": "penny-circuit",
-      "evidence_hash": "sha256:fbc9928431b93cd4c5ebb42dec99ebf0e206dcbed28e54ef94afdc219bed3daf",
-      "pinned_at": "2026-12-19T02:57:57Z"
+      "evidence_hash": "sha256:52ecc39ae9d45b16668d5fd73ee3a2428e4f25eda086493039203af1f7824bfa",
+      "pinned_at": "2026-12-19T05:05:00Z"
     }
   ],
   "retired": []

@@ -32,6 +32,7 @@ WITNESS_SPEC = {
     "algo": "sha256",
     "encoding": "utf-8 canonical JSON: keys sorted, separators ',' and ':', no whitespace",
     "order": "not hashed: one digest per entry, ids are not concatenated",
+    "pin_set_order": "hashed as the entries array is stored: file order, not sorted by id, so a re-sorted copy has a different pin-set digest",
     "multiplicity": "one evidence_hash per pinned id",
     "coverage": "identity+content, printed as two counts: present (id found) and current (digest equal)",
 }

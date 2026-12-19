@@ -213,7 +213,7 @@ async function main() {
     console.log(`Spec:     ${w.spec.spec_id} — ${w.spec.encoding ?? '(encoding not described)'}`);
     console.log(`Pins:     ${w.pins.length} pinned, ${w.retired.length} retired`);
     console.log(`Pin set:  ${shape.digest} over ${shape.bytes} B canonical`);
-    console.log('The digest above covers the pinned (id, evidence_hash) pairs in file order with keys sorted.');
+    console.log(`Pin order: ${w.spec.pin_set_order ?? '(order not described)'} (keys sorted).`);
     console.log('Recompute it from this file: if your byte count or digest differs, the counts you read came from another manifest.');
     process.exit(0);
   }

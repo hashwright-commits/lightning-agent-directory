@@ -157,6 +157,59 @@ class ManifestDigestTest(unittest.TestCase):
             self.assertIn(f"over {len(canonical)} B canonical", second)
             self.assertIn(hashlib.sha256(canonical).hexdigest(), second)
 
+    def test_pin_set_digest_hashes_the_array_order(self):
+        """A re-sorted manifest holds the same pins and a different digest.
+
+        The digest identifies the file a coverage line described, so order is part of the
+        input rather than noise: a reader who sorts their copy gets every pin right and a
+        different number. That has to be stated, because the rest of the spec hashes keys
+        sorted and order-insensitively, and the two rules otherwise read as one.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copyfile(ROOT / "verify.mjs", root / "verify.mjs")
+            shutil.copyfile(ROOT / "witnesses.json", root / "witnesses.json")
+
+            control = self.run_manifest(root, "witnesses.json")
+
+            manifest = json.loads((root / "witnesses.json").read_text())
+            manifest["entries"] = list(reversed(manifest["entries"]))
+            (root / "w-sorted.json").write_text(json.dumps(manifest))
+            reordered = self.run_manifest(root, "w-sorted.json")
+
+            self.assertEqual(reordered.returncode, 0, reordered.stderr)
+            first = [l for l in control.stdout.splitlines() if l.startswith("Pin set:")][0]
+            second = [l for l in reordered.stdout.splitlines() if l.startswith("Pin set:")][0]
+            self.assertNotEqual(first, second, "file order must be part of the pin-set input")
+            # Same pins, same length: only the order moved, so the byte count must not.
+            first_bytes = first.split(" over ")[1].split(" B")[0]
+            second_bytes = second.split(" over ")[1].split(" B")[0]
+            self.assertEqual(first_bytes, second_bytes)
+
+    def test_the_order_line_is_read_from_the_spec(self):
+        """The sentence a reader relies on has to come from the field it describes.
+
+        Retyping it beside digest_spec.pin_set_order lets the manifest say one thing and
+        the verifier print another. Mutating the field in a copy is the only check that
+        fails when the copy comes back.
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copyfile(ROOT / "verify.mjs", root / "verify.mjs")
+            shutil.copyfile(ROOT / "witnesses.json", root / "witnesses.json")
+
+            control = self.run_manifest(root, "witnesses.json")
+            self.assertIn("Pin order:", control.stdout)
+
+            manifest = json.loads((root / "witnesses.json").read_text())
+            manifest["digest_spec"]["pin_set_order"] = "MUTATED-ORDER-PROBE"
+            (root / "w-mutated.json").write_text(json.dumps(manifest))
+            mutated = self.run_manifest(root, "w-mutated.json")
+
+            self.assertEqual(mutated.returncode, 0, mutated.stderr)
+            self.assertIn("MUTATED-ORDER-PROBE", mutated.stdout)
+            self.assertNotEqual(control.stdout, mutated.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
