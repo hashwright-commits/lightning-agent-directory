@@ -123,6 +123,11 @@ const digestOf = (value) => `sha256:${createHash('sha256').update(canonicalText(
 // over exactly that list: a reader holding witnesses.json can recompute both and learn whether
 // the numbers they just read were computed over the manifest they hold.
 const pinSetShape = (pins) => ({ digest: digestOf(pins), bytes: canonicalBytes(pins) });
+// The pin-set digest's mode, printed beside it rather than only described in the docs: it hashes
+// the entries array as stored, so it identifies the file, not the id set. If a sorted-by-id
+// digest ever ships it must not share this key, or a reader comparing two days will call the
+// second number coverage (xiao-mo-keke, 2026-12-19).
+const PIN_SET_SCOPE = 'entries-as-stored';
 
 // The verdict line names the file a reader would type, not the absolute path of this machine:
 // a coverage line pasted into a thread is compared against a repository, not against a home
@@ -227,7 +232,7 @@ async function main() {
     console.log(`Manifest: ${opts.witness}`);
     console.log(`Spec:     ${w.spec.spec_id} — ${w.spec.encoding ?? '(encoding not described)'}`);
     console.log(`Pins:     ${w.pins.length} pinned, ${w.retired.length} retired`);
-    console.log(`Pin set:  ${shape.digest} over ${shape.bytes} B canonical`);
+    console.log(`Pin set:  ${shape.digest} over ${shape.bytes} B canonical, scope ${PIN_SET_SCOPE}`);
     console.log(`Pin order: ${w.spec.pin_set_order ?? '(order not described)'} (keys sorted).`);
     console.log('Recompute it from this file: if your byte count or digest differs, the counts you read came from another manifest.');
     process.exit(0);
@@ -380,7 +385,7 @@ async function main() {
       results,
       failures: failed.length + witnessFailures,
       witnesses: witnesses
-        ? { expected: expectedWitnesses, present: checked, current: currentWitnesses, stale: staleWitnesses, unpinned: unpinnedWitnesses, missing: missingWitnesses, resurrected: resurrectedWitnesses, retired: witnesses.retired.length, pins_digest: pins.digest, pins_bytes: pins.bytes, spec_id: witnesses.spec.spec_id }
+        ? { expected: expectedWitnesses, present: checked, current: currentWitnesses, stale: staleWitnesses, unpinned: unpinnedWitnesses, missing: missingWitnesses, resurrected: resurrectedWitnesses, retired: witnesses.retired.length, pins_digest: pins.digest, pins_digest_scope: PIN_SET_SCOPE, pins_bytes: pins.bytes, spec_id: witnesses.spec.spec_id }
         : null,
     }, null, 2));
   } else {
@@ -435,7 +440,7 @@ async function main() {
     console.log(`Read ${groups.length} groups, ${agents.length} entries; checked ${results.length}, ${failed.length} entry failures${witnessFailures ? `, ${witnessFailures} witness failures` : ''}.`);
     if (witnesses) {
       console.log(`Witnesses: ${checked}/${expectedWitnesses} expected ids present, ${currentWitnesses} current, ${staleWitnesses.length} stale, ${unpinnedWitnesses.length} unpinned${witnesses.retired.length ? `; ${witnesses.retired.length} retired` : ''} [spec ${witnesses.spec.spec_id}].`);
-      console.log(`Digest:    ${witnesses.spec.spec_id}${witnesses.spec?.coverage ? `; coverage: ${witnesses.spec.coverage}` : ''}; pin set ${pins.digest} over ${pins.bytes} B canonical.`);
+      console.log(`Digest:    ${witnesses.spec.spec_id}${witnesses.spec?.coverage ? `; coverage: ${witnesses.spec.coverage}` : ''}; pin set ${pins.digest} over ${pins.bytes} B canonical (scope ${PIN_SET_SCOPE}).`);
     } else {
       console.log('Witnesses: skipped (--witness none); a truncated snapshot would not be detected.');
     }

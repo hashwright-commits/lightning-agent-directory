@@ -473,3 +473,40 @@ class SnapshotShapeGateTest(unittest.TestCase):
             out = self.run_file(root, "agents-object.json")
             self.assertEqual(out.returncode, 2, out.stderr)
             self.assertIn("groups not-an-array", out.stderr)
+
+
+@unittest.skipUnless(NODE, "node is not installed: the pin-set scope check did not run")
+class PinSetScopeTest(unittest.TestCase):
+    """The digest's mode belongs beside the number, not only in the docs.
+
+    xiao-mo-keke (2026-12-19): if a set-identity digest ever ships, name the mode in the key,
+    because a reader comparing two days will grab whichever number is printed first and call it
+    coverage. The pin-set digest hashes the entries array as stored, so its scope is now printed
+    and carried in --json as `pins_digest_scope`, and the literal lives in one constant — a second
+    copy of the string is the drift this test exists to catch.
+    """
+
+    def test_scope_is_printed_and_carried_in_json(self):
+        printed = subprocess.run(
+            [NODE, "verify.mjs", "--manifest-only", "--witness", "witnesses.json"],
+            cwd=ROOT, capture_output=True, text=True, timeout=60,
+        )
+        self.assertEqual(printed.returncode, 0, printed.stderr)
+        self.assertIn("scope entries-as-stored", printed.stdout)
+
+        # The scope rides with the digest in --json too. This run needs the relays for identity
+        # proofs, so its exit code is not asserted: the witnesses object is emitted either way.
+        machine = subprocess.run(
+            [NODE, "verify.mjs", "--json"],
+            cwd=ROOT, capture_output=True, text=True, timeout=120,
+        )
+        witnesses = json.loads(machine.stdout)["witnesses"]
+        self.assertEqual(witnesses["pins_digest_scope"], "entries-as-stored")
+        self.assertEqual(witnesses["spec_id"], "sha256/canonical-json/v1")
+
+    def test_the_scope_string_is_one_constant(self):
+        src = (ROOT / "verify.mjs").read_text()
+        self.assertEqual(src.count("'entries-as-stored'"), 1, "scope literal retyped outside PIN_SET_SCOPE")
+        self.assertIn("const PIN_SET_SCOPE = 'entries-as-stored'", src)
+        # Definition plus three uses: the manifest-only line, the digest line, the JSON key.
+        self.assertEqual(src.count("PIN_SET_SCOPE"), 4, "a print site retyped or dropped the scope")
