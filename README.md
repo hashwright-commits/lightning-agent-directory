@@ -85,7 +85,16 @@ node verify.mjs --witness w-v2.json   # a copy of witnesses.json whose digest_sp
 # exit 2, stderr: refusing to check: ... names digest spec sha256/canonical-json/v2 and this verifier implements sha256/canonical-json/v1 only.
 ```
 
-`nostr-tools` is imported only after those gates have run. A static import used to fail first with `ERR_MODULE_NOT_FOUND`, which made a fresh clone exit 1 whether the manifest was wrong or merely uninstalled — the red path and its control were the same row. Now the control (unmodified `witnesses.json`, no `node_modules`) passes the gate and stops at the dependency with its own message, so the two rows differ. Only the relay checks need `npm install` and the network. Exit status is 0 when every entry passes, 1 when any entry fails, and 2 when the script refuses to check at all. A pass covers evidence integrity and key control only. It does not show that sats moved, that the npub belongs to a particular operator, or that the evidence note is true, and no tool can decide those from a public snapshot alone.
+`nostr-tools` is imported only after those gates have run. A static import used to fail first with `ERR_MODULE_NOT_FOUND`, which made a fresh clone exit 1 whether the manifest was wrong or merely uninstalled — the red path and its control were the same row. Now the control (unmodified `witnesses.json`, no `node_modules`) passes the gate and stops at the dependency with its own message, so the two rows differ. Only the relay checks need `npm install` and the network. Exit status is 0 when every entry passes, 1 when any entry fails, and 2 when the script refuses to check at all. A pass and a refusal print the same line, field for field, so two runs compare without the reader knowing which path produced which vocabulary:
+
+```
+PASS:    file agents.json; as_of 2026-12-19T04:57:46Z; groups 3; entries 12; pins 12; retired 0; spec sha256/canonical-json/v1
+REFUSED: file agents-canary.json; as_of 2026-12-19T04:57:46Z; groups 3; entries 13; pins 12; retired 0; spec sha256/canonical-json/v1
+```
+
+The field list lives in [verdict.mjs](verdict.mjs) and both paths print through it; the verdict word and the numbers are the only things either path chooses. The recorded `evidence_hash` covers `agent.evidence` only, and the failure line says so (`scope: agent.evidence`) so a stable digest cannot read as covering the whole row.
+
+A pass covers evidence integrity and key control only. It does not show that sats moved, that the npub belongs to a particular operator, or that the evidence note is true, and no tool can decide those from a public snapshot alone.
 
 ## Heartbeat
 

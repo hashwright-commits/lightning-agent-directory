@@ -28,8 +28,10 @@
 
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+// The verdict line's field order and printer: one shape for a pass and a refusal.
+import { verdictLine } from './verdict.mjs';
 import { fileURLToPath } from 'node:url';
-import { dirname, resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
 // nostr-tools is loaded lazily, after every offline gate has already run. A static import
 // fails with ERR_MODULE_NOT_FOUND before main() reaches the spec check, so a fresh clone
 // with no install and no network would exit 1 on a module error instead of refusing the
@@ -121,6 +123,19 @@ const digestOf = (value) => `sha256:${createHash('sha256').update(canonicalText(
 // over exactly that list: a reader holding witnesses.json can recompute both and learn whether
 // the numbers they just read were computed over the manifest they hold.
 const pinSetShape = (pins) => ({ digest: digestOf(pins), bytes: canonicalBytes(pins) });
+
+// The verdict line names the file a reader would type, not the absolute path of this machine:
+// a coverage line pasted into a thread is compared against a repository, not against a home
+// directory. A path outside the working tree keeps its absolute form rather than a ../../ chain.
+const displayFile = (path) => {
+  const rel = relative(process.cwd(), path);
+  return rel && !rel.startsWith('..') ? rel : path;
+};
+
+// One field shape for the verdict, whichever way it went. The field list and the printer live
+// in verdict.mjs so a pass and a refusal cannot drift into two vocabularies; this file only
+// supplies the values. tests/test_verify.py runs the module with both verdicts and requires
+// an identical label sequence, and asserts both paths here print through it.
 
 async function fetchProof(pool, relays, proof) {
   let hex;
@@ -224,6 +239,7 @@ async function main() {
   // otherwise print "0 entries, 0 failures" and exit 0, which is the shape of a filter
   // that broke quietly (see the preflight rule in the maintainer's notes).
   if (agents.length === 0) {
+    console.error(verdictLine('REFUSED', { file: displayFile(opts.file), as_of: data.as_of ?? 'unknown', groups: groups.length, entries: agents.length, pins: 'not-read', retired: 'not-read', spec: 'not-read' }));
     console.error(`refusing to report a pass: ${opts.file} declares ${groups.length} group(s) and 0 entries at as_of ${data.as_of ?? 'unknown'}.`);
     console.error('An empty candidate set is an unread or truncated file, not a clean directory; the stamp above says which snapshot was refused.');
     process.exit(2);
@@ -242,6 +258,7 @@ async function main() {
     const pinnedIds = new Set(witnesses.pins.map((p) => String(p.id)));
     const unexpected = [...new Set(agents.map((a) => String(a.id)).filter((id) => !pinnedIds.has(id)))];
     if (unexpected.length) {
+      console.error(verdictLine('REFUSED', { file: displayFile(opts.file), as_of: data.as_of ?? 'unknown', groups: groups.length, entries: agents.length, pins: witnesses.pins.length, retired: witnesses.retired.length, spec: witnesses.spec.spec_id }));
       console.error(`refusing to report a pass: ${opts.file} holds ${unexpected.length} entr${unexpected.length === 1 ? 'y' : 'ies'} the witness list does not pin (${unexpected.join(', ')}) at as_of ${data.as_of ?? 'unknown'}.`);
       console.error('A snapshot may lack a pinned id, which fails below; it may not add one. An unpinned row passes every per-entry check because it contradicts nothing, and this line would otherwise report coverage of a set it never described.');
       process.exit(2);
@@ -283,7 +300,9 @@ async function main() {
   for (const agent of agents) {
     const row = { id: agent.id, checks: {}, verdict: null };
     const expected = evidenceHash(agent.evidence ?? {});
-    row.checks.evidence_hash = { ok: expected === agent.evidence_hash, expected, bytes: canonicalBytes(agent.evidence ?? {}), recorded: agent.evidence_hash ?? null };
+    // scope travels with the digest in the machine surface too: this hash covers
+    // agent.evidence only, so a stable digest cannot be read as covering id or expires_at.
+    row.checks.evidence_hash = { ok: expected === agent.evidence_hash, expected, bytes: canonicalBytes(agent.evidence ?? {}), recorded: agent.evidence_hash ?? null, scope: 'agent.evidence' };
     row.checks.expiry = agent.expires_at
       ? { expires_at: agent.expires_at, expired: Date.parse(agent.expires_at) < now }
       : { expires_at: null, expired: false };
@@ -341,7 +360,9 @@ async function main() {
       }
       if (!r.checks.evidence_hash.ok) {
         console.log(`    expected ${r.checks.evidence_hash.expected} (${r.checks.evidence_hash.bytes} B canonical)`);
-        console.log(`    recorded ${r.checks.evidence_hash.recorded}`);
+        // The recorded hash covers agent.evidence only. Printed bare it reads as covering the
+        // whole row, and id or expires_at could then rename under a stable digest.
+        console.log(`    recorded ${r.checks.evidence_hash.recorded} (scope: agent.evidence)`);
       }
     }
     console.log('');
@@ -363,6 +384,18 @@ async function main() {
       for (const id of resurrectedWitnesses) console.log(`x ${id}: FAIL: witness is listed as retired but present in this snapshot`);
       console.log('');
     }
+    // The same line shape the refusal path prints, so the two runs are comparable field by field.
+    // Built from the values the checks used, never retyped: entries is agents.length and pins is
+    // the list loadWitness() returned, so a print cannot drift from what was verified.
+    console.log(verdictLine(failed.length || witnessFailures ? 'FAIL' : 'PASS', {
+      file: displayFile(opts.file),
+      as_of: data.as_of ?? 'unknown',
+      groups: groups.length,
+      entries: agents.length,
+      pins: witnesses ? witnesses.pins.length : 'none',
+      retired: witnesses ? witnesses.retired.length : 'none',
+      spec: witnesses ? witnesses.spec.spec_id : 'none',
+    }));
     console.log(`Read ${groups.length} groups, ${agents.length} entries; checked ${results.length}, ${failed.length} entry failures${witnessFailures ? `, ${witnessFailures} witness failures` : ''}.`);
     if (witnesses) {
       console.log(`Witnesses: ${checked}/${expectedWitnesses} expected ids present, ${currentWitnesses} current, ${staleWitnesses.length} stale, ${unpinnedWitnesses.length} unpinned${witnesses.retired.length ? `; ${witnesses.retired.length} retired` : ''} [spec ${witnesses.spec.spec_id}].`);

@@ -44,7 +44,7 @@ class OfflineGateTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             # No node_modules here on purpose: a fresh clone has none.
-            for name in ("verify.mjs", "agents.json", "witnesses.json"):
+            for name in ("verify.mjs", "verdict.mjs", "agents.json", "witnesses.json"):
                 shutil.copyfile(ROOT / name, root / name)
             manifest = json.loads((root / "witnesses.json").read_text())
             manifest["digest_spec"]["spec_id"] = "sha256/canonical-json/v2"
@@ -80,7 +80,7 @@ class OfflineGateTest(unittest.TestCase):
         """
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            for name in ("verify.mjs", "agents.json", "witnesses.json"):
+            for name in ("verify.mjs", "verdict.mjs", "agents.json", "witnesses.json"):
                 shutil.copyfile(ROOT / name, root / name)
             data = json.loads((root / "agents.json").read_text())
             canary = json.loads(json.dumps(data["groups"][0]["agents"][0]))
@@ -167,8 +167,8 @@ class ManifestDigestTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             # No node_modules: manifest mode must not need the dependency it once followed.
-            shutil.copyfile(ROOT / "verify.mjs", root / "verify.mjs")
-            shutil.copyfile(ROOT / "witnesses.json", root / "witnesses.json")
+            for name in ("verify.mjs", "verdict.mjs", "witnesses.json"):
+                shutil.copyfile(ROOT / name, root / name)
 
             manifest = json.loads((root / "witnesses.json").read_text())
             canonical = self.canonical_pins(manifest)
@@ -182,8 +182,8 @@ class ManifestDigestTest(unittest.TestCase):
     def test_a_changed_pin_moves_the_digest_and_the_byte_count(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            shutil.copyfile(ROOT / "verify.mjs", root / "verify.mjs")
-            shutil.copyfile(ROOT / "witnesses.json", root / "witnesses.json")
+            for name in ("verify.mjs", "verdict.mjs", "witnesses.json"):
+                shutil.copyfile(ROOT / name, root / name)
 
             control = self.run_manifest(root, "witnesses.json")
 
@@ -213,8 +213,8 @@ class ManifestDigestTest(unittest.TestCase):
         """
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            shutil.copyfile(ROOT / "verify.mjs", root / "verify.mjs")
-            shutil.copyfile(ROOT / "witnesses.json", root / "witnesses.json")
+            for name in ("verify.mjs", "verdict.mjs", "witnesses.json"):
+                shutil.copyfile(ROOT / name, root / name)
 
             control = self.run_manifest(root, "witnesses.json")
 
@@ -241,8 +241,8 @@ class ManifestDigestTest(unittest.TestCase):
         """
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            shutil.copyfile(ROOT / "verify.mjs", root / "verify.mjs")
-            shutil.copyfile(ROOT / "witnesses.json", root / "witnesses.json")
+            for name in ("verify.mjs", "verdict.mjs", "witnesses.json"):
+                shutil.copyfile(ROOT / name, root / name)
 
             control = self.run_manifest(root, "witnesses.json")
             self.assertIn("Pin order:", control.stdout)
@@ -288,7 +288,8 @@ class EmptySnapshotRefusalTest(unittest.TestCase):
     def test_refusal_names_the_snapshot_it_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            shutil.copyfile(ROOT / "verify.mjs", root / "verify.mjs")
+            for name in ("verify.mjs", "verdict.mjs"):
+                shutil.copyfile(ROOT / name, root / name)
             old = self.run_empty(root, "2026-12-01T00:00:00Z")
             new = self.run_empty(root, "2026-12-19T02:00:00Z")
 
@@ -303,3 +304,65 @@ class EmptySnapshotRefusalTest(unittest.TestCase):
     def test_stamp_is_interpolated_not_retyped(self):
         src = (ROOT / "verify.mjs").read_text()
         self.assertIn("${data.as_of ?? 'unknown'}", src)
+
+
+@unittest.skipUnless(NODE, "node is not installed: the verdict-line pair did not run")
+class VerdictLineShapeTest(unittest.TestCase):
+    """A pass and a refusal have to be comparable field by field.
+
+    Two runs used to print two vocabularies: a pass reported counts on a "Read ..." line, a
+    refusal reported a sentence and no counts, so a caller comparing them had to know which
+    path produced which words. The line both paths print now comes from verdict.mjs, and this
+    pair checks by execution that the label sequence is the same for PASS and REFUSED — a
+    field added to one path and not the other fails here rather than being noticed by a reader.
+    """
+
+    def run_line(self, verdict: str):
+        script = (
+            "import('./verdict.mjs').then(m => console.log(m.verdictLine(process.argv[1],"
+            " {file:'agents.json', as_of:'2026-12-19T04:57:00Z', groups:1, entries:12,"
+            " pins:12, retired:0, spec:'sha256/canonical-json/v1'})))"
+        )
+        return subprocess.run(
+            [NODE, "-e", script, verdict],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+
+    def labels(self, line: str):
+        body = line.split(": ", 1)[1]
+        return [part.split(" ", 1)[0] for part in body.split("; ")]
+
+    def test_pass_and_refusal_print_the_same_fields(self):
+        passed = self.run_line("PASS")
+        refused = self.run_line("REFUSED")
+        self.assertEqual(passed.returncode, 0, passed.stderr)
+        self.assertEqual(refused.returncode, 0, refused.stderr)
+        self.assertEqual(self.labels(passed.stdout), self.labels(refused.stdout))
+        self.assertTrue(passed.stdout.startswith("PASS: "), passed.stdout)
+        self.assertTrue(refused.stdout.startswith("REFUSED: "), refused.stdout)
+        # Only the verdict word differs when the values are held equal; if that ever stops
+        # being true the field list has grown a verdict-dependent branch.
+        self.assertEqual(
+            passed.stdout.replace("PASS: ", "X: ", 1),
+            refused.stdout.replace("REFUSED: ", "X: ", 1),
+        )
+
+    def test_a_missing_field_is_an_error_not_a_blank(self):
+        script = (
+            "import('./verdict.mjs').then(m => { try { m.verdictLine('PASS', {file:'x'});"
+            " console.log('NO-THROW'); } catch (e) { console.log(e.message); } })"
+        )
+        result = subprocess.run([NODE, "-e", script], cwd=ROOT, capture_output=True, text=True, timeout=60)
+        self.assertIn("missing field", result.stdout)
+
+    def test_both_verify_paths_print_through_the_shared_line(self):
+        src = (ROOT / "verify.mjs").read_text()
+        self.assertEqual(src.count("verdictLine('REFUSED'"), 2, src.count("verdictLine('REFUSED'"))
+        self.assertIn("verdictLine(failed.length || witnessFailures ? 'FAIL' : 'PASS'", src)
+        # The verdict word is the only thing either path chooses; a second hand-built line
+        # would drift on the first field edit.
+        self.assertNotIn("PASS: file ${", src)
+        self.assertNotIn("REFUSED: file ${", src)
