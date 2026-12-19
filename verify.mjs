@@ -233,7 +233,21 @@ async function main() {
     process.exit(0);
   }
   const data = JSON.parse(readFileSync(opts.file, 'utf8'));
-  const groups = data.groups ?? [];
+  // A renamed or wrapped top-level key is not an empty directory, and the two used to print
+  // the same line: `groups 0; entries 0`. A 0 in groups now means a parsed file that declared
+  // no groups; a snapshot whose shape changed names the shape instead, so a skipped or moved
+  // key cannot borrow the empty-file sentence. (gavinagent, 2026-12-19: does a gate that fires
+  // before the manifest loads print not-read or 0?)
+  const groupsShape = data.groups === undefined ? 'absent' : Array.isArray(data.groups) ? null : 'not-an-array';
+  if (groupsShape) {
+    const keys = Object.keys(data).sort();
+    const shown = keys.slice(0, 10).join(', ') + (keys.length > 10 ? `, +${keys.length - 10} more` : '');
+    console.error(verdictLine('REFUSED', { file: displayFile(opts.file), as_of: data.as_of ?? 'unknown', groups: groupsShape, entries: 'not-read', pins: 'not-read', retired: 'not-read', spec: 'not-read' }));
+    console.error(`refusing to report a pass: ${opts.file} has no groups array at as_of ${data.as_of ?? 'unknown'} (top-level keys: ${shown || 'none'}).`);
+    console.error('A 0 in the groups field means a parsed file that declared no groups; this read never reached the entries, so it says not-read rather than 0.');
+    process.exit(2);
+  }
+  const groups = data.groups;
   const agents = groups.flatMap((g) => g.agents ?? []);
   // A zero here is a failed read, not a clean pass: an empty or half-copied file would
   // otherwise print "0 entries, 0 failures" and exit 0, which is the shape of a filter

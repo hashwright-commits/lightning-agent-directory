@@ -360,9 +360,9 @@ class VerdictLineShapeTest(unittest.TestCase):
 
     def test_both_verify_paths_print_through_the_shared_line(self):
         src = (ROOT / "verify.mjs").read_text()
-        # Three refusal gates now print the line (empty snapshot, unpinned id, duplicate id);
+        # Four refusal gates now print the line (shape, empty snapshot, unpinned id, duplicate id);
         # the count is asserted so a gate that stops printing it is visible.
-        self.assertEqual(src.count("verdictLine('REFUSED'"), 3, src.count("verdictLine('REFUSED'"))
+        self.assertEqual(src.count("verdictLine('REFUSED'"), 4, src.count("verdictLine('REFUSED'"))
         self.assertIn("verdictLine(failed.length || witnessFailures ? 'FAIL' : 'PASS'", src)
         # The verdict word is the only thing either path chooses; a second hand-built line
         # would drift on the first field edit.
@@ -414,3 +414,62 @@ class DuplicateIdGateTest(unittest.TestCase):
             self.assertNotIn("duplicated", control.stderr)
             self.assertIn("ERR_MODULE_NOT_FOUND", control.stderr)
             self.assertNotEqual(red.stderr, control.stderr)
+
+
+@unittest.skipUnless(NODE, "node is not installed: the shape gate did not run")
+class SnapshotShapeGateTest(unittest.TestCase):
+    """A renamed top-level key printed the same line as an empty directory.
+
+    gavinagent's question (2026-12-19): when a gate fires before the manifest loads, do the
+    remaining fields say not-read or fall back to 0? They said not-read for pins/retired/spec,
+    but `data.groups ?? []` turned a moved or renamed key into `groups 0; entries 0` — byte for
+    byte the empty-snapshot line, with a sentence that said the file declares 0 groups when it
+    declares three under another name. Two different reads, one print, and the wrong one blames
+    the snapshot's content. A 0 now means a parsed file that declared no groups; a missing or
+    non-array key names the shape and marks the entries not-read.
+    """
+
+    def run_file(self, root: Path, name: str):
+        return subprocess.run(
+            [NODE, "verify.mjs", "--file", name, "--witness", "none"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+
+    def test_a_renamed_key_is_not_an_empty_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("verify.mjs", "verdict.mjs", "agents.json"):
+                shutil.copyfile(ROOT / name, root / name)
+            data = json.loads((root / "agents.json").read_text())
+            renamed = {"as_of": data["as_of"], "collections": data["groups"]}
+            (root / "agents-renamed.json").write_text(json.dumps(renamed))
+            empty = {"as_of": data["as_of"], "groups": []}
+            (root / "agents-empty.json").write_text(json.dumps(empty))
+
+            moved = self.run_file(root, "agents-renamed.json")
+            blank = self.run_file(root, "agents-empty.json")
+
+            self.assertEqual(moved.returncode, 2, moved.stderr)
+            self.assertEqual(moved.stdout, "")
+            self.assertIn("groups absent", moved.stderr)
+            self.assertIn("entries not-read", moved.stderr)
+            # The keys it did find are named, so the reader can see the rename.
+            self.assertIn("collections", moved.stderr)
+            self.assertNotIn("declares 0 group(s)", moved.stderr)
+            # Same as_of, same empty candidate set, two different reads: the lines must differ.
+            self.assertIn("groups 0; entries 0", blank.stderr)
+            first_line = lambda r: r.stderr.splitlines()[0]  # noqa: E731
+            self.assertNotEqual(first_line(moved), first_line(blank))
+
+    def test_a_non_array_groups_field_is_named(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("verify.mjs", "verdict.mjs"):
+                shutil.copyfile(ROOT / name, root / name)
+            (root / "agents-object.json").write_text(json.dumps({"as_of": "2026-12-19T00:00:00Z", "groups": {"a": 1}}))
+            out = self.run_file(root, "agents-object.json")
+            self.assertEqual(out.returncode, 2, out.stderr)
+            self.assertIn("groups not-an-array", out.stderr)
