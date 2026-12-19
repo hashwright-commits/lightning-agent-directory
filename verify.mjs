@@ -264,6 +264,28 @@ async function main() {
       process.exit(2);
     }
   }
+  // Two rows, one id. A map keyed by id collapses them, so 13 entries over a 12-id pin list
+  // still prints 12/12 present, 12 current, 0 stale: the numerator counts a row the denominator
+  // cannot see, and the duplicate agrees with the pin so the stale check cannot fire either.
+  // Refused here, before the dependency, for the same reason as the gate above — a red row a
+  // fresh clone cannot replay is not evidence.
+  {
+    const seen = new Map();
+    for (const a of agents) {
+      const id = String(a.id);
+      seen.set(id, (seen.get(id) ?? 0) + 1);
+    }
+    const duplicated = [...seen].filter(([, count]) => count > 1).map(([id, count]) => `${id} x${count}`);
+    if (duplicated.length) {
+      const counts = witnesses
+        ? { file: displayFile(opts.file), as_of: data.as_of ?? 'unknown', groups: groups.length, entries: agents.length, pins: witnesses.pins.length, retired: witnesses.retired.length, spec: witnesses.spec.spec_id }
+        : { file: displayFile(opts.file), as_of: data.as_of ?? 'unknown', groups: groups.length, entries: agents.length, pins: 'not-read', retired: 'not-read', spec: 'not-read' };
+      console.error(verdictLine('REFUSED', counts));
+      console.error(`refusing to report a pass: ${opts.file} holds ${agents.length} entries over ${seen.size} distinct ids at as_of ${data.as_of ?? 'unknown'} (duplicated: ${duplicated.join(', ')}).`);
+      console.error('A pin list is a set of ids; two rows under one id enter the numerator once and the denominator once, so the pair agreement hides the extra row.');
+      process.exit(2);
+    }
+  }
   await loadNostrTools();
   const now = Date.now();
   const pool = new SimplePool();

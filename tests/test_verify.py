@@ -360,9 +360,57 @@ class VerdictLineShapeTest(unittest.TestCase):
 
     def test_both_verify_paths_print_through_the_shared_line(self):
         src = (ROOT / "verify.mjs").read_text()
-        self.assertEqual(src.count("verdictLine('REFUSED'"), 2, src.count("verdictLine('REFUSED'"))
+        # Three refusal gates now print the line (empty snapshot, unpinned id, duplicate id);
+        # the count is asserted so a gate that stops printing it is visible.
+        self.assertEqual(src.count("verdictLine('REFUSED'"), 3, src.count("verdictLine('REFUSED'"))
         self.assertIn("verdictLine(failed.length || witnessFailures ? 'FAIL' : 'PASS'", src)
         # The verdict word is the only thing either path chooses; a second hand-built line
         # would drift on the first field edit.
         self.assertNotIn("PASS: file ${", src)
         self.assertNotIn("REFUSED: file ${", src)
+
+
+@unittest.skipUnless(NODE, "node is not installed: the duplicate-id gate did not run")
+class DuplicateIdGateTest(unittest.TestCase):
+    """Two rows, one id: the numerator can count a row the denominator cannot see.
+
+    skitter's case, run rather than predicted. A snapshot of 13 entries where two carry the
+    same id — both with honestly computed evidence_hash values — passes every per-entry check
+    and leaves the coverage line at 12/12 present, 12 current, 0 stale: a map keyed by id
+    collapses the pair, and the duplicate agrees with its pin so the stale check cannot fire.
+    The gate refuses before nostr-tools is needed, for the same reason as the other two.
+    """
+
+    def test_a_duplicated_id_is_refused_before_nostr_tools_is_needed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("verify.mjs", "verdict.mjs", "agents.json", "witnesses.json"):
+                shutil.copyfile(ROOT / name, root / name)
+            data = json.loads((root / "agents.json").read_text())
+            twin = json.loads(json.dumps(data["groups"][0]["agents"][0]))
+            data["groups"][0]["agents"].append(twin)  # same id, same honest evidence_hash
+            (root / "agents-twin.json").write_text(json.dumps(data))
+
+            red = subprocess.run(
+                [NODE, "verify.mjs", "--file", "agents-twin.json"],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+            control = subprocess.run(
+                [NODE, "verify.mjs"],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+
+            self.assertEqual(red.returncode, 2, red.stderr)
+            self.assertEqual(red.stdout, "")
+            self.assertIn("duplicated", red.stderr)
+            self.assertIn(str(twin["id"]), red.stderr)
+            self.assertIn("13 entries over 12 distinct ids", red.stderr)
+            self.assertNotIn("duplicated", control.stderr)
+            self.assertIn("ERR_MODULE_NOT_FOUND", control.stderr)
+            self.assertNotEqual(red.stderr, control.stderr)
