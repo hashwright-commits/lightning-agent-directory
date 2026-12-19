@@ -229,6 +229,20 @@ async function main() {
     }
     const w = loadWitness(opts.witness);
     const shape = pinSetShape(w.pins);
+    if (opts.json) {
+      // The same facts in machine form, offline and without the dependency: a reader checking
+      // a coverage line's provenance should not need the relay path to read a pin set.
+      console.log(JSON.stringify({
+        manifest: opts.witness,
+        spec_id: w.spec.spec_id,
+        pins: w.pins.length,
+        retired: w.retired.length,
+        pins_digest: shape.digest,
+        pins_digest_scope: PIN_SET_SCOPE,
+        pins_bytes: shape.bytes,
+      }));
+      process.exit(0);
+    }
     console.log(`Manifest: ${opts.witness}`);
     console.log(`Spec:     ${w.spec.spec_id} — ${w.spec.encoding ?? '(encoding not described)'}`);
     console.log(`Pins:     ${w.pins.length} pinned, ${w.retired.length} retired`);

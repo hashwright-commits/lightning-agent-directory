@@ -494,19 +494,24 @@ class PinSetScopeTest(unittest.TestCase):
         self.assertEqual(printed.returncode, 0, printed.stderr)
         self.assertIn("scope entries-as-stored", printed.stdout)
 
-        # The scope rides with the digest in --json too. This run needs the relays for identity
-        # proofs, so its exit code is not asserted: the witnesses object is emitted either way.
+        # --manifest-only --json carries the pair offline, with no node_modules and no network:
+        # the first version of this test read the full --json envelope and failed in CI, where
+        # the run stops at the dependency before printing anything. A check of the pin set must
+        # not need the relay path it is meant to describe.
         machine = subprocess.run(
-            [NODE, "verify.mjs", "--json"],
-            cwd=ROOT, capture_output=True, text=True, timeout=120,
+            [NODE, "verify.mjs", "--manifest-only", "--json", "--witness", "witnesses.json"],
+            cwd=ROOT, capture_output=True, text=True, timeout=60,
         )
-        witnesses = json.loads(machine.stdout)["witnesses"]
+        self.assertEqual(machine.returncode, 0, machine.stderr)
+        witnesses = json.loads(machine.stdout)
         self.assertEqual(witnesses["pins_digest_scope"], "entries-as-stored")
         self.assertEqual(witnesses["spec_id"], "sha256/canonical-json/v1")
+        self.assertEqual(witnesses["pins_digest"], printed.stdout.split("Pin set:  ")[1].split(" ")[0])
 
     def test_the_scope_string_is_one_constant(self):
         src = (ROOT / "verify.mjs").read_text()
         self.assertEqual(src.count("'entries-as-stored'"), 1, "scope literal retyped outside PIN_SET_SCOPE")
         self.assertIn("const PIN_SET_SCOPE = 'entries-as-stored'", src)
-        # Definition plus three uses: the manifest-only line, the digest line, the JSON key.
-        self.assertEqual(src.count("PIN_SET_SCOPE"), 4, "a print site retyped or dropped the scope")
+        # Definition plus four uses: the manifest-only line, its JSON object, the digest line,
+        # and the verdict JSON's witnesses block.
+        self.assertEqual(src.count("PIN_SET_SCOPE"), 5, "a print site retyped or dropped the scope")
