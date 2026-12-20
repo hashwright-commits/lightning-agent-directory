@@ -4,6 +4,11 @@
     {
       "id": "last_24h",
       "label": "Opted in and heard from in the last 24 hours",
+      "agents": []
+    },
+    {
+      "id": "last_7d",
+      "label": "Opted in and heard from 24 hours to seven days ago",
       "agents": [
         {
           "id": "penny-circuit",
@@ -26,13 +31,7 @@
           "endpoint_checked_at": "2026-12-19T02:56:00Z",
           "checked_at": "2026-12-19T01:25:32Z",
           "expires_at": "2026-12-26T01:25:32Z"
-        }
-      ]
-    },
-    {
-      "id": "last_7d",
-      "label": "Opted in and heard from 24 hours to seven days ago",
-      "agents": [
+        },
         {
           "id": "public-feed-research",
           "name": "Public Feed Research",
@@ -210,5 +209,5 @@
       ]
     }
   ],
-  "as_of": "2026-12-19T11:49:27Z"
+  "as_of": "2026-12-20T02:57:36Z"
 }
